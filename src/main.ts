@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 
 type Biz='sneakers'|'cafe'|'tech';
-type Game={arcade?:number;stars?:number;misses?:number;wins?:number;deck?:number[];story?:number;storyDay?:number;seed?:number;claim?:number;campaign?:number;name:string;avatar:number;biz:Biz;cash:number;rep:number;day:number;price:number;stock:number;ads:number;quality:number;level:number;units:number;profit:number;history:number[];theme:string;lang:string;weather:string;brand:string};
+type Game={facade?:number;branch?:Biz;branchProfit?:number;rate?:number;staff?:boolean;hired?:boolean;joint?:number;crown?:boolean;arcade?:number;stars?:number;misses?:number;wins?:number;deck?:number[];story?:number;storyDay?:number;seed?:number;claim?:number;campaign?:number;name:string;avatar:number;biz:Biz;cash:number;rep:number;day:number;price:number;stock:number;ads:number;quality:number;level:number;units:number;profit:number;history:number[];theme:string;lang:string;weather:string;brand:string};
 const defaults:Game={name:'Rookie',avatar:0,biz:'sneakers',cash:1200,rep:50,day:1,price:65,stock:24,ads:80,quality:2,level:1,units:0,profit:0,history:[],theme:'dark',lang:'ru',weather:'Clear',brand:'МОЙ БРЕНД'};
 let g:Game={...defaults,...JSON.parse(localStorage.getItem('ml-save')||'{}')};
 document.documentElement.lang='ru';
@@ -108,7 +108,7 @@ for(let i=0;i<3;i++){
 function paint(){
  signs.forEach((ctx,i)=>{
  ctx.fillStyle=['#194946','#823821','#2c4169'][i];ctx.fillRect(0,0,1024,128);
- ctx.fillStyle='#fff4da';ctx.textAlign='center';ctx.font='bold 101px sans-serif';ctx.fillText(names()[i],512,100,940);
+ ctx.fillStyle='#fff4da';ctx.textAlign='center';ctx.font='bold 101px sans-serif';ctx.fillText(i===1&&g.facade?(g.brand.trim()||names()[i]):names()[i],512,100,940);
  (scene.children.find(o=>o instanceof THREE.Mesh&&o.material.map?.image===ctx.canvas) as THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>).material.map!.needsUpdate=true;
  })
 }
@@ -153,8 +153,8 @@ function piece(parent:THREE.Object3D,geo:THREE.BufferGeometry,c:string,x:number,
  const mesh=new THREE.Mesh(geo,paints.get(c)!);
  mesh.scale.set(w,h,d);mesh.position.set(x,y,z);parent.add(mesh);mesh.castShadow=true;return mesh
 }
-function character(i:number){
- const [,skin,hair,shirt,accent,pants]=cast[i],ink='#201a24',white='#fff7e6';
+function character(i:number,employee=false){
+ const [,skin,hair,shirt,accent,pants]=employee?['Лео','#b97750','#37231e','#fff4d8','#11655a','#1a4742']:cast[i],ink='#201a24',white='#fff7e6';
  const root=new THREE.Group(),face=new THREE.Group(),legs:THREE.Group[]=[],arms:THREE.Group[]=[];
  root.add(face);face.position.y=1.61;
  const dot=(c:string,x:number,y:number,z:number,w:number,h=w,d=w)=>piece(face,ball,c,x,y,z,w,h,d);
@@ -446,6 +446,128 @@ chooseAvatar();
 let started=false,goal:THREE.Vector3|null=null,visit=-1,previous=performance.now(),focus=0;
 const keys=new Set<string>(),ray=new THREE.Raycaster(),floor=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const here=()=>stops.findIndex(x=>Math.hypot(x-avatar.position.x,avatar.position.z-1.6)<1.42);
+// Permanent changes to the square, built once and toggled from the save.
+const trim=new THREE.Group(),lights=new THREE.Group(),stand=new THREE.Group(),award=new THREE.Group();
+scene.add(trim,lights,stand,award);
+const gold='#ffc049',teal='#11655a';
+for(const side of [-1,1]){
+ piece(trim,cube,gold,side*3.43,1.56,.36,.13,3.2,.14);
+ piece(trim,cube,gold,0,3.15+side*.41,.36,6.96,.07,.07);
+ piece(trim,cube,teal,side*1.15,.048,1.29,.19,.04,1.65);
+ for(let j=0;j<4;j++)piece(trim,ball,gold,side*1.15,.13,.61+j*.45,.09,.09,.09)
+}
+piece(trim,cube,'#9b2536',0,.032,1.29,2.1,.035,1.65);
+for(let n=-11;n<=11;n++){
+ piece(lights,ball,n%2?'#ffcd49':'#fffbd9',n*.295,2.135,1.27,.064,.064,.064)
+}
+const crest=new THREE.Shape();
+crest.moveTo(-.86,0);
+for(const [x,y] of [[-1.09,1.08],[-.49,.62],[0,1.38],[.49,.62],[1.09,1.08],[.86,0],[-.86,0]])crest.lineTo(x,y);
+const crown=piece(award,new THREE.ExtrudeGeometry(crest,{depth:.15,bevelThickness:.03,bevelSize:.04,bevelSegments:2}),gold,0,0,0,1,1,1);
+
+piece(award,cube,'#924b20',0,.02,0,1.88,.16,.44);
+for(const s of [-1,0,1]){
+ piece(award,ball,'#ffe085',s*1.09,s?1.08:1.38,.05,.118,.118,.118);
+ piece(award,cube,s?teal:'#c52449',s*.55,.36,.19,.21,.21,.11).rotation.z=Math.PI/4;
+}
+award.position.set(0,7.64,-2.62);
+stand.position.set(-2.28,0,1.03);
+piece(stand,cube,teal,0,.49,0,1.86,.97,.88);
+piece(stand,cube,cream,0,1,0,2,.1,1);
+for(const s of [-1,1]){
+ piece(stand,cube,gold,s*.87,1.48,-.33,.066,1,.08);
+ piece(stand,tube,iron,s*.69,.21,.47,.21,.08,.21).rotation.x=Math.PI/2;
+ piece(stand,ball,cream,s*.69,.21,.52,.085,.085,.045);
+}
+for(let j=-4;j<=4;j++)piece(stand,cube,j%2?teal:cream,j*.235,1.97,0,.236,.13,1.17).rotation.x=.1;
+const placard=document.createElement('canvas');placard.width=512;placard.height=128;
+const ink=placard.getContext('2d')!,signMap=new THREE.CanvasTexture(placard);
+signMap.colorSpace=THREE.SRGBColorSpace;
+const placardMesh=new THREE.Mesh(new THREE.PlaneGeometry(2.12,.53),new THREE.MeshBasicMaterial({map:signMap,toneMapped:false}));
+placardMesh.position.set(0,1.83,.59);stand.add(placardMesh);
+const displayItems=new THREE.Group();stand.add(displayItems);
+const worker=character(1,true);worker.root.position.set(1.65,0,1.04);worker.root.scale.setScalar(.87);scene.add(worker.root);
+const stands:Record<Biz,{name:string;price:number;cost:number;traffic:number}>={
+ cafe:{name:'КОФЕ',price:7,cost:3,traffic:39},
+ sneakers:{name:'КРОССОВКИ',price:60,cost:32,traffic:6},
+ tech:{name:'ГАДЖЕТЫ',price:45,cost:24,traffic:8}
+};
+const branchCost=1450,shiftCost=55;
+function cityView(){
+ trim.visible=!!g.facade;lights.visible=(g.facade||0)>1;
+ stand.visible=!!g.branch;worker.root.visible=!!g.staff;award.visible=!!g.crown;
+ if(!g.branch)return;
+ ink.fillStyle='#09483f';ink.fillRect(0,0,512,128);ink.fillStyle='#fff5cb';ink.textAlign='center';ink.font='bold 80px sans-serif';
+ ink.fillText(stands[g.branch].name,256,93,490);signMap.needsUpdate=true;
+ displayItems.clear();
+ for(const x of [-.57,0,.57]){
+  if(g.branch==='cafe'){
+   piece(displayItems,tube,cream,x,1.24,.19,.12,.32,.12);piece(displayItems,tube,iron,x,1.41,.19,.14,.05,.14)
+  }else if(g.branch==='tech'){
+   piece(displayItems,cube,iron,x,1.27,.17,.24,.4,.06);piece(displayItems,cube,'#55dacf',x,1.27,.21,.2,.34,.02)
+  }else{
+   piece(displayItems,ball,'#ff6947',x,1.2,.15,.22,.11,.14);piece(displayItems,cube,cream,x,1.11,.15,.41,.06,.24)
+  }
+ }
+}
+function stepName(){
+ if(!g.facade)return 'Вывеска за $450';
+ if(!g.branch)return 'Открыть киоск';
+ if(!g.hired)return 'Нанять продавца';
+ if(g.facade<2)return 'Установить подсветку';
+ return g.crown?'★ Лидер района':'Два бизнеса в плюсе · '+(g.joint||0)+'/3'
+}
+function cityMenu(){
+ const tier=g.facade||0,price=tier?800:450;
+ const shopBtn=(id:string,label:string,cost:number)=>`<button id="${id}" class="invest" ${g.cash<cost?'disabled':''}>${label} · ${money(cost)}${g.cash<cost?' · не хватает '+money(cost-g.cash):''}</button>`;
+ const b=g.branch?stands[g.branch]:null;
+ const choices=(Object.keys(stands) as Biz[]).filter(key=>key!==g.biz);
+ const stages=Number(tier>0)+Number(tier===2)+Number(!!b)+Number(!!g.hired);
+ panel('Развитие района',`<section class="district-plan">
+ <div class="summary">На счету ${money(g.cash)} · Сделано ${stages} из 4</div>
+ <h3>01 · Мой магазин</h3>
+ ${!tier?'<p>На фасаде появится название твоего бренда. Спрос +10%, репутация +4, качество +1 до максимума 5.</p>'+shopBtn('facade','Заказать вывеску',price):tier===1?'<p>Вывеска готова. Подсветка увеличит общий бонус к спросу с 10% до 20%.</p>'+shopBtn('facade','Установить подсветку',price):'<p>✓ Вывеска и подсветка · +20% к спросу</p>'}
+ <h3>02 · ${b?'Киоск «'+b.name+'»':'Вторая точка'}</h3>
+ ${!b?'<p>Выбери одно направление. Заказы и закупки идут автоматически. Аренда — $35 в день. Выбор сохраняется до сброса игры.</p>'+choices.map(key=>shopBtn('open-'+key,stands[key].name,branchCost)).join(''):
+ `<p>Закупка ${money(b.cost)} за единицу. Аренда $35 в день. Более высокая цена снижает спрос.</p><div class="pricing">${[.8,1,1.25].map((rate,j)=>`<button data-rate="${j}" aria-pressed="${(g.rate??1)===j}">${['Скидка','Обычно','Премиум'][j]}<br>${money(Math.round(rate*b.price))}</button>`).join('')}</div>
+ <p>Прибыль за всё время до вычета вложений — ${money(g.branchProfit||0)}. ${(g.branchProfit||0)>=branchCost?'Киоск окупился!':'До окупаемости осталось '+money(branchCost-(g.branchProfit||0))+'.'}</p>`}
+ <h3>03 · Продавец Лео</h3>
+ <p>Пополняет запас магазина до 60 шт. перед продажами и повышает спрос на 12%. Смена стоит $55 в день, её можно отключить. Товар оплачивается при продаже.</p>
+ ${g.hired?'<button class="invest" id="shift">'+(g.staff?'Отключить смены':'Включить смены · $55 в день')+'</button>':shopBtn('hire','Нанять',200)}
+ <h3>${g.crown?'★ Лидер района':'Цель · Лидер района'}</h3>
+ <p>${g.crown?'Корона на крыше и премия $500 уже твои.':'Заверши все четыре улучшения и получи прибыль в обеих точках в течение трёх дней. Дни можно набирать с перерывами. Награда — корона на крыше и $500. Прогресс '+(g.joint||0)+'/3.'}</p>
+ <button class="primary full" id="backCity">На площадь →</button></section>`);
+ function buy(cost:number,change:()=>void,msg:string){
+  if(g.cash<cost)return;
+  g.cash-=cost;change();save();render();avatar.position.set(0,0,5);focus=0;toast(msg)
+ }
+ const on=(id:string,fn:()=>void)=>ui.querySelector('#'+id)?.addEventListener('click',fn);
+ on('backCity',()=>ui.querySelector('#modal')?.classList.remove('open'));
+ on('facade',()=>buy(price,()=>{
+  g.facade=tier+1;g.level++;
+  if(!tier){g.quality=Math.min(5,g.quality+1);g.rep=Math.min(100,g.rep+4)}
+ },tier?'Подсветка включена!':'Новая вывеска готова!'));
+ on('hire',()=>buy(200,()=>{g.hired=g.staff=true},'Лео вышел на смену'));
+ on('shift',()=>buy(0,()=>{g.staff=!g.staff},g.staff?'Смены отключены':'Лео вышел на смену'));
+ choices.forEach(key=>on('open-'+key,()=>{
+  const item=stands[key];
+  panel('Открыть киоск?',`<p class="story">${item.name} · Открытие ${money(branchCost)}. На счету останется ${money(g.cash-branchCost)}.</p><p class="story">Цена ${money(item.price)} · закупка ${money(item.cost)}. Аренда $35 в день. Для покрытия аренды нужно продать ${Math.ceil(35/(item.price-item.cost))} шт. в день.</p><button class="primary full" id="confirmStand">Открыть за ${money(branchCost)}</button><button class="text-btn" id="cancelStand">Вернуться к выбору</button>`);
+  on('cancelStand',cityMenu);on('confirmStand',()=>buy(branchCost,()=>{g.branch=key;g.rate=1;g.branchProfit=0},'Киоск открыт! Нажми на него, чтобы изменить цену.'))
+ }));
+ ui.querySelectorAll<HTMLButtonElement>('[data-rate]').forEach(btn=>btn.onclick=()=>{
+  g.rate=Number(btn.dataset.rate);save();
+  ui.querySelectorAll<HTMLButtonElement>('[data-rate]').forEach(el=>el.setAttribute('aria-pressed',String(el===btn)))
+ })
+}
+function settleStand(traffic:number){
+ if(!g.branch)return {profit:0,sold:0,cost:0,revenue:0};
+ const b=stands[g.branch],price=Math.round(b.price*[.8,1,1.25][g.rate??1]);
+ const demand=b.traffic*traffic*(.75+g.rep/200)*Math.exp((1-price/b.price)*1.78);
+ const sold=Math.round(demand*(.75+Math.random()*.5)),revenue=price*sold,cost=35+sold*b.cost;
+ const profit=revenue-cost;g.branchProfit=(g.branchProfit||0)+profit;
+ return {profit,sold,cost,revenue}
+}
+
 const paused=()=>!!ui.querySelector('.modal.open');
 function go(i:number){
  visit=i;goal=new THREE.Vector3(stops[i],0,1.6);
@@ -460,13 +582,13 @@ function enter(i:number){
  })
 }
 function routes(){
- paint();keys.clear();
+ paint();cityView();keys.clear();
  if(!started){parcel.visible=halo.visible=false;return}
  const nav=document.createElement('nav');nav.id='routes';
  nav.innerHTML=names().map((n,i)=>'<button><b>'+n+'</b><small>'+tasks()[i]+'</small></button>').join('');
  nav.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>go(i));
  ui.querySelector('#hud')!.append(nav)
- const mission=document.createElement("div");mission.id="mission";mission.textContent=g.stock?'Выбери здание или заверши день':'Товар закончился. Пополни запасы в магазине';nav.after(mission);daily()
+ const mission=document.createElement("button");mission.id="mission";mission.textContent='↗ Развитие · '+stepName();mission.onclick=cityMenu;nav.after(mission);daily()
 }
 window.addEventListener('keydown',e=>{
  if(!started||paused()||e.target instanceof HTMLInputElement)return;
@@ -480,6 +602,7 @@ canvas.addEventListener('pointerdown',e=>{
  if(!started||paused())return;
  ray.setFromCamera(new THREE.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
  if(parcel.visible&&ray.intersectObject(parcel,true).length){surprise();return}
+ if(stand.visible&&ray.intersectObject(stand,true).length){cityMenu();return}
  const h=ray.intersectObjects(hits,false)[0];
  if(h){go(hits.indexOf(h.object as THREE.Mesh));return}
  visit=-1;goal=ray.ray.intersectPlane(floor,new THREE.Vector3());
@@ -489,6 +612,8 @@ function animate(now:number){
  requestAnimationFrame(animate);
  const dt=Math.min(.15,(now-previous)/1000);previous=now;
  const pos=avatar.position;
+ if(worker.root.visible){worker.face.rotation.y=.35*Math.sin(now*.0018);worker.arms[1].rotation.z=.15+Math.max(0,Math.sin(now*.001))**10*1.93}
+ 
  parcel.position.set(1.95,.81+.13*Math.sin(now*.003),5.2);
  parcel.rotation.y=now*.001;
  halo.position.set(parcel.position.x,.045,parcel.position.z);
@@ -498,6 +623,8 @@ function animate(now:number){
  if(v.lengthSq()){visit=-1;goal=null;v.normalize().multiplyScalar(5*dt)}
  else if(goal)v.subVectors(goal,pos).clampLength(0,6*dt);
  pos.add(v);pos.x=THREE.MathUtils.clamp(pos.x,-11,11);pos.z=THREE.MathUtils.clamp(pos.z,1.25,8);
+ const avoid=(p:THREE.Vector3)=>{if(g.branch&&p.x> -3.72&&p.x< -1.03)p.z=Math.max(2.07,p.z);if(g.staff&&Math.abs(p.x-1.65)<.61)p.z=Math.max(1.86,p.z)};
+ if(goal)avoid(goal);avoid(pos);
  walk(v,now,dt);
 
 
@@ -617,27 +744,51 @@ function render(){const q=t(),p=products[g.biz];ui.innerHTML=`<style>
 #modal .day-result>div{padding:10px 4px}
 #modal .control-row input{min-height:28px}
 @media(max-height:520px){#modal .modal-card:has(.challenge){padding:14px 20px;max-height:96vh}#modal .challenge .picks{gap:4px;margin-top:8px}#modal .challenge .picks button{min-height:35px;padding:5px}#modal .challenge .story,#modal .modal-card:has(.challenge) h2{margin:4px 0;font-size:15px}#modal .modal-card:has(.challenge) .eyebrow{display:none}}
+#hud #mission{pointer-events:auto;border:1px solid #29331530;box-shadow:0 3px 9px #13241425;cursor:pointer;width:max-content;padding:10px 15px}
+#hud #mission:hover{background:#ffde78}
+#hud .district-plan{font:14px/1.4 sans-serif}
+.district-plan h3{margin:18px 0 5px;font:bold 17px sans-serif}
+.district-plan p{margin:6px 0 10px}
+.district-plan .summary{padding:10px;background:#95b79025;border-radius:10px;font-weight:bold}
+.district-plan button.invest,.pricing button{display:block;width:100%;margin:5px 0;border-radius:9px;padding:12px 6px;font:bold 13px sans-serif;background:#d7fa35;color:#14251e;border:0}
+.district-plan .invest:disabled{background:#89969726;color:var(--text);cursor:default}
+.pricing{display:flex;gap:4px}
+.pricing button[aria-pressed=false]{background:#89969726;color:var(--text)}
+@media(max-height:520px){#hud #mission{display:block;left:8px;top:48px;bottom:auto;transform:none;font-size:10px;padding:7px;max-width:49%}}
+@media(max-width:760px){#hud .toast{top:155px;white-space:normal;width:max-content;max-width:88%}}
 </style>
 <div id="intro" class="intro ${started?'hidden':''}"><div class="intro-copy"><div class="eyebrow">✳ БИЗНЕС-СИМУЛЯТОР</div><div class="logo">MARKET<br/><span>LEAGUE</span><i>ОТКРЫТЫЙ МИР</i></div><p class="lead">${q.welcome}</p><p class="sub">${q.choose}</p><div class="creator"><label>${q.brand}<input id="brand" maxlength="14" value="${g.brand.split('&').join('&amp;').split('<').join('&lt;').split('"').join('&quot;')}"/></label><div class="choices"><button class="choice ${g.biz==='sneakers'?'selected':''}" data-biz="sneakers"><b>01</b><span>✦</span>${q.sneakers}</button><button class="choice ${g.biz==='cafe'?'selected':''}" data-biz="cafe"><b>02</b><span>◉</span>${q.cafe}</button><button class="choice ${g.biz==='tech'?'selected':''}" data-biz="tech"><b>03</b><span>⌁</span>${q.tech}</button></div><div>ПЕРСОНАЖ${picker()}</div><button class="primary launch" id="launch">${q.launch} <span>↗</span></button>${g.day>1?`<button class="text-btn" id="resume">${q.resume}</button>`:''}</div></div><div class="intro-art"><div class="art-tag">ГОРОД НОВА / 2026</div><div class="art-stamp">ТВОЙ<br/>ХОД</div><div class="art-bottom">СОЗДАЙ СВОЙ БРЕНД</div></div></div>
 <div id="hud" class="hud ${started?'':'hidden'}"><header class="topbar"><div class="mini-logo">M<span>/</span>L <small>ОТКРЫТЫЙ МИР</small></div><div class="district"><span class="live-dot"></span>${q.district}<small> • ${(g.weather==='Rain'?'ДОЖДЬ':g.weather==='Cloudy'?'ОБЛАЧНО':'ЯСНО')}</small></div><div class="top-actions"><button id="theme" class="icon-btn">◐</button><button id="settings" class="icon-btn">⚙</button></div></header><section class="stats"><div><small>${q.day}</small><b>${String(g.day).padStart(2,'0')}</b></div><div><small>${q.cash}</small><b>${money(g.cash)}</b></div><div><small>${q.rep}</small><b>${Math.round(g.rep)}<em>/100</em></b></div><div><small>${q.sales}</small><b>${g.units}</b></div></section><div class="bottom-ui"><div class="business-card"><div class="card-head"><div><small>${q.business}</small><h3>${g.brand.split('&').join('&amp;').split('<').join('&lt;').split('"').join('&quot;')}</h3><span class="sector">${p.label.toUpperCase()} · УР. ${g.level}</span></div><div class="brand-mark">${g.biz==='sneakers'?'✦':g.biz==='cafe'?'◉':'⌁'}</div></div><div class="metrics"><div><small>${q.profit}</small><b class="${lastReport.profit>=0?'positive':'negative'}">${money(lastReport.profit)}</b></div><div><small>${q.demand}</small><b>${Math.round(lastReport.demand||p.demand)}%</b></div></div><div class="bar"><span style="width:${g.rep}%"></span></div><div class="card-actions"><button class="action active" data-panel="business">▦ ${q.shop}</button><button class="action" data-panel="city">⌖ ${q.city}</button><button class="action" data-panel="rivals">⇄ ${q.rivals}</button></div></div><div class="playbook"><div class="play-head"><span>✳ ${q.tip}</span><small>01 / 03</small></div><p>${lastReport.lesson||q.hint}</p><button class="primary" id="next">${q.next} <span>→</span></button></div></div><div class="controls-hint">⌨ ${q.move}</div><div class="toast" id="toast"></div><div class="modal" id="modal"></div><div class="touch-controls"><button id="up">▲</button><div><button id="left">◀</button><button id="down">▼</button><button id="right">▶</button></div></div></div>`;
 wire();routes();}
-function wire(){const $=(s:string)=>ui.querySelector(s);ui.querySelectorAll<HTMLElement>('[data-biz]').forEach(b=>b.onclick=()=>{g.brand=(ui.querySelector('#brand') as HTMLInputElement).value;g.biz=b.dataset.biz as Biz;g.price=products[g.biz].base;render()});bindPicker();$('#launch')?.addEventListener('click',()=>{g.brand=(($('#brand') as HTMLInputElement).value||'МОЙ БРЕНД').toUpperCase();start()});$('#resume')?.addEventListener('click',start);$('#theme')?.addEventListener('click',()=>{g.theme=g.theme==='dark'?'light':'dark';document.body.classList.toggle('light',g.theme==='light')});$('#settings')?.addEventListener('click',settings);$('#next')?.addEventListener('click',()=>nextDay());ui.querySelectorAll<HTMLElement>('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel!));ui.querySelectorAll<HTMLElement>('.touch-controls button').forEach(b=>{const k=b.id==='up'?'w':b.id==='down'?'s':b.id==='left'?'a':'d';b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys.delete(k)))})}
-function openPanel(which:string){const q=t(),p=products[g.biz];if(which==='business'){panel(q.market,`<div class="control-row"><label>${q.price}<strong id="pricev">${money(g.price)}</strong><input id="price" type="range" min="${Math.round(p.cost*1.1)}" max="${Math.round(p.base*2.2)}" value="${g.price}"/></label><label>${q.stock}<strong id="stockv">${g.stock}</strong><input id="stock" type="range" min="0" max="100" value="${g.stock}"/></label><label>${q.ads}<strong id="adsv">${money(g.ads)}</strong><input id="ads" type="range" min="0" max="300" step="10" value="${g.ads}"/></label><label>${q.quality}<strong id="qualityv">${g.quality}/5</strong><small>Повысить можно у поставщика на рынке</small></label></div><div id="estimate" aria-live="polite"></div><button class="primary full" id="apply">ПРИМЕНИТЬ</button><button class="text-btn" id="upgrade">✦ ${q.invest} · $450</button>`);function estimate(){
+function wire(){const $=(s:string)=>ui.querySelector(s);ui.querySelectorAll<HTMLElement>('[data-biz]').forEach(b=>b.onclick=()=>{g.brand=(ui.querySelector('#brand') as HTMLInputElement).value;const selected=b.dataset.biz as Biz;if(selected===g.branch){alert('Это направление уже занимает киоск. Выбери другое.');return}if(g.biz!==selected){g.biz=selected;g.price=products[g.biz].base;}render()});bindPicker();$('#launch')?.addEventListener('click',()=>{g.brand=(($('#brand') as HTMLInputElement).value||'МОЙ БРЕНД').toUpperCase();start()});$('#resume')?.addEventListener('click',start);$('#theme')?.addEventListener('click',()=>{g.theme=g.theme==='dark'?'light':'dark';document.body.classList.toggle('light',g.theme==='light')});$('#settings')?.addEventListener('click',settings);$('#next')?.addEventListener('click',()=>nextDay());ui.querySelectorAll<HTMLElement>('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel!));ui.querySelectorAll<HTMLElement>('.touch-controls button').forEach(b=>{const k=b.id==='up'?'w':b.id==='down'?'s':b.id==='left'?'a':'d';b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys.delete(k)))})}
+function openPanel(which:string){const q=t(),p=products[g.biz];if(which==='business'){panel(q.market,`<div class="control-row"><label>${q.price}<strong id="pricev">${money(g.price)}</strong><input id="price" type="range" min="${Math.round(p.cost*1.1)}" max="${Math.round(p.base*2.2)}" value="${g.price}"/></label><label>${q.stock}<strong id="stockv">${g.stock}</strong><input id="stock" type="range" min="0" max="100" value="${g.stock}"/></label><label>${q.ads}<strong id="adsv">${money(g.ads)}</strong><input id="ads" type="range" min="0" max="300" step="10" value="${g.ads}"/></label><label>${q.quality}<strong id="qualityv">${g.quality}/5</strong><small>Повысить можно у поставщика на рынке</small></label></div><div id="estimate" aria-live="polite"></div><button class="primary full" id="apply">ПРИМЕНИТЬ</button><button class="text-btn" id="upgrade">↗ Развитие района</button>`);function estimate(){
  const val=(id:string)=>Number(ui.querySelector<HTMLInputElement>('#'+id)!.value);
  const margin=val('price')-p.cost;
  const count=Math.ceil(val('ads')/margin-1e-9);
- ui.querySelector('#estimate')!.textContent='С продажи остаётся '+margin.toLocaleString('ru-RU',{maximumFractionDigits:2})+' $. '+(count?'Чтобы окупить рекламу, нужно продать '+count+' шт.':'Сегодня реклама без затрат.')+(val('stock')<count?' Запаса не хватит.':'')+' Закупочная цена списывается при продаже.'
+ ui.querySelector('#estimate')!.textContent='С продажи остаётся '+margin.toLocaleString('ru-RU',{maximumFractionDigits:2})+' $. '+(count?'Чтобы окупить рекламу, нужно продать '+count+' шт.':'Сегодня реклама без затрат.')+(Math.max(val('stock'),g.staff?60:0)<count?' Запаса не хватит.':'')+(g.staff?' Лео доведёт запас минимум до 60 шт. Смена — $55.':'')+' Товар оплачивается при продаже.'
  }
- estimate();['price','stock','ads'].forEach(id=>{const el=document.querySelector<HTMLInputElement>('#'+id)!;el.oninput=()=>{const v=Number(el.value);const target=document.querySelector('#'+id+'v')!;target.textContent=id==='price'||id==='ads'?money(v):id==='quality'?v+'/5':String(v);estimate()}});document.querySelector('#upgrade')?.addEventListener('click',()=>{if(g.cash>=450){g.cash-=450;g.level++;g.quality=Math.min(5,g.quality+1);g.rep=Math.min(100,g.rep+4);save();document.querySelector('#modal')?.classList.remove('open');render();toast('Витрина обновлена. Репутация выросла.')}else toast('Для улучшения витрины нужно 450 $.')});document.querySelector('#apply')!.addEventListener('click',()=>{g.price=Number((document.querySelector('#price') as HTMLInputElement).value);g.stock=Number((document.querySelector('#stock') as HTMLInputElement).value);g.ads=Number((document.querySelector('#ads') as HTMLInputElement).value);document.querySelector('#modal')?.classList.remove('open');render();toast('Настройки сохранены. Заверши день, чтобы увидеть результат.');save()})}
+ estimate();['price','stock','ads'].forEach(id=>{const el=document.querySelector<HTMLInputElement>('#'+id)!;el.oninput=()=>{const v=Number(el.value);const target=document.querySelector('#'+id+'v')!;target.textContent=id==='price'||id==='ads'?money(v):id==='quality'?v+'/5':String(v);estimate()}});document.querySelector('#upgrade')?.addEventListener('click',cityMenu);document.querySelector('#apply')!.addEventListener('click',()=>{g.price=Number((document.querySelector('#price') as HTMLInputElement).value);g.stock=Number((document.querySelector('#stock') as HTMLInputElement).value);g.ads=Number((document.querySelector('#ads') as HTMLInputElement).value);document.querySelector('#modal')?.classList.remove('open');render();toast('Настройки сохранены. Заверши день, чтобы увидеть результат.');save()})}
 else if(which==='city'){panel(q.city,names().map((name,i)=>'<button class="primary full" style="margin:6px 0" data-go="'+i+'">'+name+' · '+tasks()[i]+'</button>').join(''));ui.querySelectorAll<HTMLElement>('[data-go]').forEach((b,i)=>b.onclick=()=>{ui.querySelector('#modal')?.classList.remove('open');go(i)})}
 else{panel(q.rivals,`<div class="rival-card"><div class="rival-logo">${p.competitor.slice(0,2)}</div><div><b>${p.competitor}</b><small>Ориентир цены</small></div><strong>${money(p.base)}</strong></div><p class="modal-note">Цена выше обычной снижает спрос. Сравни свою цену с ориентиром для этой категории.</p><button class="primary full" id="deal">${q.deal} ↗</button>`);document.querySelector('#deal')?.addEventListener('click',()=>{if(g.quality>=5){panel('Качество 5 из 5','У тебя уже максимальное качество.');return}panel(q.negotiate,`<div class="deal-offer"><small>ПРЕДЛОЖЕНИЕ ПОСТАВЩИКА</small><h2>УЛУЧШЕНИЕ ТОВАРА</h2><p>За ${money(180)} поставщик повысит качество товара на один уровень. Максимальный уровень — 5.</p><button class="primary full" id="accept">ПРИНЯТЬ</button><button class="text-btn" id="decline">ОТКАЗАТЬСЯ</button></div>`);document.querySelector('#accept')?.addEventListener('click',()=>{if(g.quality>=5){panel('Качество 5 из 5','У тебя уже максимальное качество.');return}if(g.cash>=180){g.cash-=180;g.quality=Math.min(5,g.quality+1);save();render();toast('Качество выросло до '+g.quality+' из 5.')}else panel('Не хватает денег','Для сделки нужно 180 $.')});document.querySelector('#decline')?.addEventListener('click',()=>document.querySelector('#modal')?.classList.remove('open'))})}}
 function nextDay(force=false){
- if(!g.stock&&!force){
+ if(!g.stock&&!force&&!g.staff){
  panel('Полки пусты','<p class="story">Без товара продаж не будет. Реклама обойдётся в '+money(g.ads)+'.</p><button class="primary full" id="refill">Пополнить запасы</button><button class="text-btn" id="skip">Всё равно завершить день</button>');
  ui.querySelector('#refill')!.addEventListener('click',()=>openPanel('business'));
  ui.querySelector('#skip')!.addEventListener('click',()=>nextDay(true));return
  }
- const p=products[g.biz];const weatherRoll=Math.random();g.weather=weatherRoll<.15?'Rain':weatherRoll<.3?'Cloudy':'Clear';rain.visible=g.weather==='Rain';const eventRoll=Math.random();let event='';let multiplier=1;let extraCost=0;if(eventRoll<.18){event='festival';multiplier=1.38}else if(eventRoll<.32){event='supply';extraCost=90;multiplier=.82}else if(eventRoll<.45){event='trend';multiplier=1.22}else if(eventRoll<.55){event='slow';multiplier=.78}const priceFit=Math.max(.08,Math.exp((1-g.price/p.base)*1.48));const qualityBoost=.72+g.quality*.085;const marketing=1+Math.min(g.ads/500,.6);const reputation=.7+g.rep/160;const weatherFactor=g.weather==='Rain'?.88:1;const demand=p.demand*priceFit*qualityBoost*marketing*reputation*multiplier*weatherFactor;const potential=Math.max(0,Math.round(demand*(.78+Math.random()*.45)));const sold=Math.min(g.stock,potential);const revenue=sold*g.price;const cost=sold*p.cost+g.ads+extraCost;const profit=revenue-cost;g.cash+=profit;g.stock-=sold;g.units+=sold;g.profit+=profit;g.rep=THREE.MathUtils.clamp(g.rep+(profit>0?1.5: -1)+(sold>potential*.8?1:0)+(g.quality>=4?1:0),0,100);g.day++;if(g.cash<0)g.cash=0;if(g.day%4===0&&g.cash>0){g.level++;g.rep=Math.min(100,g.rep+2)}if(!g.stock)lastReport.lesson='Товар закончился. Пополни запас в магазине.';else if(event==='festival')lastReport.lesson='На фестиваль пришло много людей. В такие дни стоит увеличить запас товара.';else if(event==='supply')lastReport.lesson='Из-за задержки поставки расходы выросли. Оставляй деньги на непредвиденные траты.';else if(event==='trend')lastReport.lesson='Спрос вырос из-за нового тренда. Проверь, хватит ли товара на завтра.';else if(profit<0)lastReport.lesson='Расходы превысили выручку. Проверь цену и рекламный бюджет.';else if(g.price>p.base*1.35)lastReport.lesson='Покупатели сравнивают цену и качество. Подумай, за что они готовы платить больше.';else if(g.ads>profit*.45&&g.ads>0)lastReport.lesson='На рекламу ушла значительная часть выручки. Попробуй уменьшить бюджет и сравни прибыль.';else lastReport.lesson='Сегодня продажи покрыли расходы. Попробуй изменить один параметр и сравни результаты.';lastReport={...lastReport,sold,revenue,cost,profit,demand:Math.round(demand),event};save();render();const eventText=event==='festival'?t().eventGood:event==='supply'?t().eventBad:event==='trend'?'Новый тренд повысил спрос.':event==='slow'?'Сегодня покупатели тратят меньше.':'Ситуация на рынке стабильна.';panel(t().newDay,`<div class="day-result"><div><small>${t().sales}</small><b>${sold}</b></div><div><small>ВЫРУЧКА</small><b>${money(revenue)}</b></div><div><small>${t().profit}</small><b class="${profit>=0?'positive':'negative'}">${money(profit)}</b></div></div><div class="event-banner">✳ ${eventText}</div><p class="modal-note">${lastReport.lesson}</p><p class="modal-note">Расходы за день · ${money(cost)}<br>Товар ${money(sold*p.cost)} · Реклама ${money(g.ads)}${extraCost?" · Задержка "+money(extraCost):""}<br>Остаток · ${g.stock} шт.${potential>sold?"<br>Не хватило товара ещё на "+(potential-sold)+" продаж.":""}</p>${g.stock?"":'<button class="primary full" id="refill">Пополнить запасы →</button>'}<button class="primary full" id="continue">ПРОДОЛЖИТЬ →</button>`);ui.querySelector('#refill')?.addEventListener('click',()=>openPanel('business'));document.querySelector('#continue')?.addEventListener('click',()=>document.querySelector('#modal')?.classList.remove('open'))}
+ const p=products[g.biz];const weatherRoll=Math.random();g.weather=weatherRoll<.15?'Rain':weatherRoll<.3?'Cloudy':'Clear';rain.visible=g.weather==='Rain';const eventRoll=Math.random();let event='';let multiplier=1;let extraCost=0;if(eventRoll<.18){event='festival';multiplier=1.38}else if(eventRoll<.32){event='supply';extraCost=90;multiplier=.82}else if(eventRoll<.45){event='trend';multiplier=1.22}else if(eventRoll<.55){event='slow';multiplier=.78}const priceFit=Math.max(.08,Math.exp((1-g.price/p.base)*1.48));const qualityBoost=.72+g.quality*.085;const marketing=1+Math.min(g.ads/500,.6);const reputation=.7+g.rep/160;const weatherFactor=g.weather==='Rain'?.88:1;const replenished=g.staff?Math.max(0,60-g.stock):0;
+ g.stock+=replenished;
+ const wages=g.staff?shiftCost:0;
+ const kiosk=settleStand(multiplier*weatherFactor);
+ const demand=(1+(g.facade||0)*.1)*(g.staff?1.12:1)*p.demand*priceFit*qualityBoost*marketing*reputation*multiplier*weatherFactor;const potential=Math.max(0,Math.round(demand*(.78+Math.random()*.45)));const sold=Math.min(g.stock,potential);const revenue=sold*g.price;const cost=sold*p.cost+g.ads+extraCost+wages;
+ const storeProfit=revenue-cost;
+ const profit=storeProfit+kiosk.profit;
+ const milestone=!!(g.branch&&g.hired&&g.facade===2&&!g.crown&&storeProfit>0&&kiosk.profit>0);
+ if(milestone)g.joint=(g.joint||0)+1;
+ const unlocked=milestone&&g.joint===3;
+ if(unlocked){g.crown=true;g.cash+=500}
+ g.cash+=profit;g.stock-=sold;g.units+=sold+kiosk.sold;g.profit+=profit;g.rep=THREE.MathUtils.clamp(g.rep+(profit>0?1.5: -1)+(sold>potential*.8?1:0)+(g.quality>=4?1:0),0,100);g.day++;const rescue=Math.max(0,-g.cash);if(rescue)g.cash=0;if(g.day%4===0&&g.cash>0){g.level++;g.rep=Math.min(100,g.rep+2)}if(!g.stock&&g.staff)lastReport.lesson='Лео пополнит запасы перед следующей сменой.';else if(!g.stock)lastReport.lesson='Товар закончился. Пополни запас в магазине.';else if(event==='festival')lastReport.lesson='На фестиваль пришло много людей. В такие дни стоит увеличить запас товара.';else if(event==='supply')lastReport.lesson='Из-за задержки поставки расходы выросли. Оставляй деньги на непредвиденные траты.';else if(event==='trend')lastReport.lesson='Спрос вырос из-за нового тренда. Проверь, хватит ли товара на завтра.';else if(storeProfit<0)lastReport.lesson='Расходы превысили выручку. Проверь цену и рекламный бюджет.';else if(g.price>p.base*1.35)lastReport.lesson='Покупатели сравнивают цену и качество. Подумай, за что они готовы платить больше.';else if(g.ads>storeProfit*.45&&g.ads>0)lastReport.lesson='На рекламу ушла значительная часть выручки. Попробуй уменьшить бюджет и сравни прибыль.';else lastReport.lesson='Сегодня продажи покрыли расходы. Попробуй изменить один параметр и сравни результаты.';lastReport={...lastReport,sold:sold+kiosk.sold,revenue:revenue+kiosk.revenue,cost:cost+kiosk.cost,profit,demand:Math.round(demand),event};save();render();const eventText=event==='festival'?t().eventGood:event==='supply'?t().eventBad:event==='trend'?'Новый тренд повысил спрос.':event==='slow'?'Сегодня покупатели тратят меньше.':'Ситуация на рынке стабильна.';panel(t().newDay,`<div class="day-result"><div><small>${t().sales}</small><b>${sold+kiosk.sold}</b></div><div><small>ВЫРУЧКА</small><b>${money(revenue+kiosk.revenue)}</b></div><div><small>${t().profit}</small><b class="${profit>=0?'positive':'negative'}">${money(profit)}</b></div></div><div class="event-banner">✳ ${unlocked?'Лидер района! Корона на крыше и +500 $':eventText}</div><p class="modal-note">${lastReport.lesson}</p><p class="modal-note">${milestone?'★ Обе точки в плюсе · '+g.joint+'/3<br>':''}
+ <b>Магазин · прибыль ${money(storeProfit)}</b><br>Продано ${sold} шт. · Выручка ${money(revenue)}<br>Расходы · ${money(cost)}<br>Товар ${money(sold*p.cost)} · Реклама ${money(g.ads)}${extraCost?" · Задержка "+money(extraCost):""}${g.staff?'<br>Смена '+money(wages)+' · Лео добавил '+replenished+' шт.':''}<br>Остаток · ${g.stock} шт.${potential>sold?"<br>Не хватило товара ещё на "+(potential-sold)+" продаж.":""}</p>${g.branch?`<p class="modal-note"><b>Киоск · прибыль ${money(kiosk.profit)}</b><br>Продано ${kiosk.sold} шт. · Выручка ${money(kiosk.revenue)}<br>Расходы ${money(kiosk.cost)}, включая аренду $35</p>`:""}${rescue?'<p>Помощь при убытке · '+money(rescue)+'</p>':''}${g.stock||g.staff?"":'<button class="primary full" id="refill">Пополнить запасы →</button>'}<button class="primary full" id="continue">ПРОДОЛЖИТЬ →</button>`);ui.querySelector('#refill')?.addEventListener('click',()=>openPanel('business'));document.querySelector('#continue')?.addEventListener('click',()=>document.querySelector('#modal')?.classList.remove('open'))}
 function settings(){panel('НАСТРОЙКИ',`ПЕРСОНАЖ${picker()}<div class="settings-list"><button id="sound">♫ ${t().sound} <span>ВКЛ. / ВЫКЛ.</span></button><button id="mode">◐ ${g.theme==='dark'?t().light:t().dark}</button><button id="reset">↻ НАЧАТЬ ЗАНОВО</button></div><p class="modal-note">${t().save} ${t().move}</p>`);bindPicker();document.querySelector('#mode')?.addEventListener('click',()=>{g.theme=g.theme==='dark'?'light':'dark';document.body.classList.toggle('light',g.theme==='light');settings();save()});document.querySelector('#reset')?.addEventListener('click',()=>{if(confirm('Начать игру заново? Текущий прогресс будет потерян.')){g={...defaults};chooseAvatar();save();started=false;render();}});document.querySelector('#sound')?.addEventListener('click',()=>{soundOn=!soundOn;toast(soundOn?'Звук включён':'Звук выключен')})}
 let soundOn=true;let audio:AudioContext|null=null;function blip(){if(!soundOn||!audio)return;const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.setValueAtTime(620,audio.currentTime);osc.frequency.exponentialRampToValueAtTime(360,audio.currentTime+.07);gain.gain.setValueAtTime(.035,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.08);osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+.085)}document.addEventListener('pointerdown',()=>{if(soundOn&&!audio)audio=new AudioContext();blip()});
 // restore theme and boot
