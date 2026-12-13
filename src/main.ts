@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 
 type Biz='sneakers'|'cafe'|'tech';
-type Game={campaign?:number;name:string;avatar:number;biz:Biz;cash:number;rep:number;day:number;price:number;stock:number;ads:number;quality:number;level:number;units:number;profit:number;history:number[];theme:string;lang:string;weather:string;brand:string};
+type Game={deck?:number[];story?:number;storyDay?:number;seed?:number;claim?:number;campaign?:number;name:string;avatar:number;biz:Biz;cash:number;rep:number;day:number;price:number;stock:number;ads:number;quality:number;level:number;units:number;profit:number;history:number[];theme:string;lang:string;weather:string;brand:string};
 const defaults:Game={name:'Rookie',avatar:0,biz:'sneakers',cash:1200,rep:50,day:1,price:65,stock:24,ads:80,quality:2,level:1,units:0,profit:0,history:[],theme:'dark',lang:'ru',weather:'Clear',brand:'МОЙ БРЕНД'};
 let g:Game={...defaults,...JSON.parse(localStorage.getItem('ml-save')||'{}')};
 document.documentElement.lang='ru';
@@ -112,15 +112,246 @@ function paint(){
  (scene.children.find(o=>o instanceof THREE.Mesh&&o.material.map?.image===ctx.canvas) as THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>).material.map!.needsUpdate=true;
  })
 }
+for(const x of [-10.65,-5.35,-2.62,2.62,5.35,10.65]){
+ block(x,.25,.68,.52,.5,.5,clay);block(x,.48,.68,.6,.1,.59,cream);
+ for(let j=0;j<9;j++){
+ const u=x+Math.sin(j*2.39)*.205,z=.68+Math.cos(j*2.39)*.19;
+ block(u,.67,z,.25,.4,.24,'#437442',j,1);
+ block(u,.83+.08*Math.sin(j),z,.115,.104,.108,j%2?'#ffb420':'#e54753',0,1)
+ }
+}
+for(const x of [-12.1,12.1,-4,4]){
+ const z=Math.abs(x)>10?4.7:1.55;
+ block(x,1.26,z,.078,2.52,.078,iron);block(x,.19,z,.22,.38,.22,iron);
+ block(x,2.41,z,.39,.09,.39,iron);block(x,2.71,z,.32,.54,.32,'#ffde87');
+ for(const a of [-.16,.16])for(const b of [-.16,.16])block(x+a,2.71,z+b,.028,.54,.028,iron);
+ block(x,3,z,.5,.07,.5,iron);block(x,3.07,z,.34,.1,.34,iron);block(x,3.17,z,.12,.15,.12,iron,0,1);
+}
+for(const x of [-8,0,8]){
+ block(x,.017,.78,1.68,.03,.87,'#663f30');
+ for(const s of [-1,1]){
+ block(x+s*.71,.035,.78,.038,.01,.72,cream);
+ block(x,.035,.78+s*.334,1.42,.01,.036,cream)
+ }
+}
 parts.forEach((list,k)=>{
  const m=new THREE.InstancedMesh(k?leaf:cube,mat('#ffffff'),list.length);
  list.forEach((v,i)=>{m.setMatrixAt(i,v.matrix);m.setColorAt(i,new THREE.Color(v.color))});
  m.receiveShadow=m.castShadow=true;scene.add(m)
 });
-const avatar=new THREE.Group();const skin=mat(['#b87955','#e0b08b','#8e5c43','#d2a17c'][g.avatar]||'#b87955');const hoodie=mat('#d7fa35');const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.85,5,10),hoodie);torso.position.y=1.25;torso.castShadow=true;avatar.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.36,20,16),skin);head.position.y=2.15;head.castShadow=true;avatar.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.37,16,10,0,Math.PI*2,0,Math.PI*.48),mat('#242326'));hair.position.y=2.29;avatar.add(hair);for(let x of [-.22,.22]){let leg=new THREE.Mesh(new THREE.BoxGeometry(.25,.72,.3),mat('#28343d'));leg.position.set(x,.42,0);avatar.add(leg)}avatar.position.set(0,0,5);scene.add(avatar);
+const cast=[
+ ['Луна','#bf7651','#38202a','#eb5143','#ffcf69','#212c43'],
+ ['Лео','#e4a178','#462919','#1e83a0','#ef542d','#233656'],
+ ['Майя','#884831','#201727','#f4ac22','#32c6bd','#3b2854'],
+ ['Марк','#b16644','#281d22','#4d469d','#ffa728','#223642'],
+ ['Алиса','#efb78e','#b94626','#208470','#c73253','#313459']
+];
+const ball=new THREE.SphereGeometry(1,20,14),tube=new THREE.CylinderGeometry(1,1,1,24);
+const paints=new Map<string,THREE.MeshStandardMaterial>();
+function piece(parent:THREE.Object3D,geo:THREE.BufferGeometry,c:string,x:number,y:number,z:number,w:number,h:number,d:number){
+ if(!paints.has(c))paints.set(c,mat(c));
+ const mesh=new THREE.Mesh(geo,paints.get(c)!);
+ mesh.scale.set(w,h,d);mesh.position.set(x,y,z);parent.add(mesh);mesh.castShadow=true;return mesh
+}
+function character(i:number){
+ const [,skin,hair,shirt,accent,pants]=cast[i],ink='#201a24',white='#fff7e6';
+ const root=new THREE.Group(),face=new THREE.Group(),legs:THREE.Group[]=[],arms:THREE.Group[]=[];
+ root.add(face);face.position.y=1.61;
+ const dot=(c:string,x:number,y:number,z:number,w:number,h=w,d=w)=>piece(face,ball,c,x,y,z,w,h,d);
+ const hat=(c:string,y:number,w:number,h:number,d=w)=>piece(face,tube,c,0,y,0,w,h,d);
+ dot(hair,0,.07,-.075,.411,i===0?.34:.435,.387);
+ dot(skin,0,0,.01,.382,.398,.356);
+ dot(skin,0,-.083,.362,.048,.036,.042);
+ const smile=new THREE.Mesh(new THREE.TorusGeometry(.079,.012,6,16,2.1),mat('#762f31'));
+ smile.position.set(0,-.134,.326);smile.rotation.z=-2.62;face.add(smile);
+ for(const side of [-1,1]){
+  const x=side*.144;
+  dot(skin,side*.371,-.04,0,.071,.091,.065);
+  dot(ink,x,-.016,.342,.038,.06,.025);
+  dot(white,x+.009,.005,.364,.012);
+  dot(hair,x,.076,.336,.062,.015,.013).rotation.z=-side*.11;
+  dot('#df765f',side*.222,-.096,.289,.045,.02,.014);
+  if(i===2||i===0)dot('#ffd462',side*.39,-.14,.033,.035);
+  if(i===3){
+   const rim=new THREE.Mesh(new THREE.TorusGeometry(.11,.014,7,24),mat(ink));rim.position.set(x,-.018,.37);face.add(rim)
+  }
+  if(i===0||i===4)dot(hair,side*.31,-.155,-.124,.124,.367,.216);
+  const leg=new THREE.Group(),arm=new THREE.Group();legs.push(leg);arms.push(arm);root.add(leg,arm);
+  leg.position.set(side*.117,.635,0);arm.position.set(side*.265,1.079,0);arm.rotation.z=side*.15;
+  piece(leg,tube,pants,0,-.22,0,.102,.46,.107);
+  piece(leg,ball,white,0,-.53,.042,.124,.099,.19);
+  piece(leg,cube,accent,0,-.464,.071,.205,.038,.18);
+  piece(arm,ball,shirt,0,-.12,0,.106,.216,.127);
+  piece(arm,ball,skin,0,-.337,.01,.081,.139,.088);
+  piece(arm,tube,accent,0,-.315,0,.087,.052,.09);
+ }
+ if(i===0){
+  hat(accent,.247,.577,.05);hat(accent,.397,.39,.306);hat('#b42430',.302,.38,.07);
+  for(let n=0;n<5;n++)dot(white,.265+Math.sin(n*1.257)*.056,.315+Math.cos(n*1.257)*.05,.292,.039);
+  dot('#ff9325',.265,.315,.329,.032)
+ }else if(i===1){
+  dot(accent,0,.22,-.023,.427,.272,.421);dot(accent,0,.164,.332,.37,.036,.263);dot(white,0,.3,.376,.071,.066,.025)
+ }else if(i===2){
+  for(const s of [-1,1])dot(hair,s*.34,.32,-.09,.233);
+  for(let j=0;j<12;j++)dot(hair,.345*Math.sin(j*.52),.25,.331*Math.cos(j*.52),.114);
+  hat(accent,.15,.41,.075)
+ }else if(i===3){
+  dot(accent,0,.241,0,.423,.271,.412);hat(accent,.181,.439,.123);
+  dot(ink,0,-.01,.374,.043,.012,.014)
+ }else{
+  dot(accent,-.045,.289,0,.473,.179,.415).rotation.z=.22;hat(accent,.174,.404,.07);dot(accent,-.09,.473,0,.041)
+ }
+ piece(root,ball,shirt,0,.908,0,.292,.363,.217);
+ piece(root,tube,shirt,0,.769,0,.257,.245,.21);
+ piece(root,tube,accent,0,1.192,0,.195,.087,.193);
+ piece(root,cube,white,0,.897,.216,.025,.421,.016);
+ piece(root,ball,accent,0,.927,-.212,.207,.232,.111);
+ piece(root,cube,pants,0,.927,-.315,.264,.05,.024);
+ return {root,face,legs,arms}
+}
+const heroes=cast.map((_,i)=>character(i));
+function portraits(){
+ const studio=new THREE.Scene(),lens=new THREE.OrthographicCamera(-3.3,3.3,.66,-.66,.1,12);
+ lens.position.set(0,1.54,5);
+ studio.background=new THREE.Color('#355052');
+ const key=new THREE.DirectionalLight(0xffefd7,2.5);key.position.set(3,5,4);
+ studio.add(key,new THREE.HemisphereLight(0xfffaff,0xffdbcd,1.92));
+ heroes.forEach(({root},i)=>{root.position.x=(i-2)*1.32;root.rotation.y=-.19;studio.add(root)});
+ renderer.setSize(800,160,false);renderer.render(studio,lens);
+ const urls=heroes.map((_,i)=>{
+  const c=document.createElement('canvas');c.width=c.height=160;
+  c.getContext('2d')!.drawImage(canvas,i*canvas.width/5,0,canvas.width/5,canvas.height,0,0,160,160);
+  return c.toDataURL()
+ });
+ renderer.setSize(innerWidth,innerHeight);
+ heroes.forEach(({root})=>{root.position.x=root.rotation.y=0;studio.remove(root)});
+ return urls
+}
+const photos=portraits();
+const avatar=new THREE.Group();scene.add(avatar);avatar.position.z=5;
+function chooseAvatar(){
+ avatar.clear();avatar.add(heroes[g.avatar].root);
+}
+function picker(){
+ return '<div class="avatars">'+cast.map(([name],i)=>`<button type="button" class="av ${i===g.avatar?'on':''}" aria-pressed="${i===g.avatar}" data-avatar="${i}"><img alt="" src="${photos[i]}"/>${name}</button>`).join('')+'</div>'
+}
+function bindPicker(){
+ ui.querySelectorAll<HTMLButtonElement>('[data-avatar]').forEach(btn=>btn.onclick=()=>{
+  g.avatar=Number(btn.dataset.avatar);chooseAvatar();save();
+  ui.querySelectorAll<HTMLButtonElement>('[data-avatar]').forEach(el=>{
+   const chosen=Number(el.dataset.avatar)===g.avatar;
+   el.classList.toggle('on',chosen);el.setAttribute('aria-pressed',String(chosen))
+  })
+ })
+}
+function walk(v:THREE.Vector3,now:number,dt:number){
+ const {root,legs,arms,face}=heroes[g.avatar],moving=v.lengthSq()>0;
+ const stride=moving?Math.sin(now*.016):0;
+ const aim=moving?Math.atan2(v.x,v.z):.18*Math.sin(now*.001);
+ avatar.rotation.y+=Math.atan2(Math.sin(aim-avatar.rotation.y),Math.cos(aim-avatar.rotation.y))*Math.min(1,dt*13);
+ root.position.y=moving?Math.abs(stride)*.058:.008*(1+Math.sin(now*.004));
+ legs[0].rotation.x=stride*.68;legs[1].rotation.x=-stride*.68;
+ arms[0].rotation.x=-stride*.62;arms[1].rotation.x=stride*.62;
+ face.rotation.z=.055*Math.sin(now*.003);
+}
+const parcel=new THREE.Group();scene.add(parcel);
+piece(parcel,cube,'#db3447',0,0,0,.79,.64,.76);
+piece(parcel,cube,'#ff5656',0,.315,0,.86,.14,.83);
+for(const a of [0,Math.PI/2])piece(parcel,cube,'#ffcd32',0,.03,0,.16,.76,.85).rotation.y=a;
+for(const s of [-1,1])piece(parcel,ball,'#ffce32',s*.14,.49,0,.19,.087,.114).rotation.z=s*.48;
+const halo=new THREE.Mesh(new THREE.RingGeometry(.58,.65,36),new THREE.MeshBasicMaterial({color:'#fff579',side:THREE.DoubleSide}));
+halo.rotation.x=-Math.PI/2;scene.add(halo);
+const stories=[
+ ['Посылка без адреса','Выбери одну из трёх коробок. Внутри подарок для бизнеса.'],
+ ['Перепутанные заказы','Курьер забыл код. Запомни три значка и повтори их по порядку.'],
+ ['В кадре','Блогер снимает ролик у твоей витрины. Что предложишь?'],
+ ['Найди талисман','Среди звёзд спряталось солнце. Нажми на него.'],
+ ['Ночной рынок','Освободилось место на ярмарке. Забрать оплату сразу или рискнуть ради большей выручки?'],
+ ['Гость из будущего','Гость оставил три конверта. Открыть можно только один.'],
+ ['Местное радио','Тебе дали 10 секунд в эфире. О чём расскажешь?'],
+ ['Праздничная гирлянда','Повтори узор, чтобы зажечь огни на площади.'],
+ ['Срочная доставка','У курьера перепутались ключи. Найди ключ с ромбом.'],
+ ['Соседская ярмарка','Магазин по соседству предлагает устроить распродажу вместе.']
+];
+const draw=(n:number)=>Math.floor(Math.random()*n);
+function daily(){
+ if(g.storyDay!==g.day||g.story==null){
+  if(!g.deck?.length){
+   g.deck=stories.map((_,i)=>i);
+   for(let j=g.deck.length-1;j>0;j--){
+    const k=draw(j+1);[g.deck[j],g.deck[k]]=[g.deck[k],g.deck[j]]
+   }
+   if(g.deck[g.deck.length-1]===g.story)g.deck.reverse()
+  }
+  g.story=g.deck.pop()!;g.storyDay=g.day;g.seed=draw(90000);save()
+ }
+ parcel.visible=halo.visible=g.claim!==g.day;
+ const button=document.createElement('button');button.id='extra';
+ button.textContent=parcel.visible?'🎁 Открыть сюрприз':'✓ Сюрприз получен';
+ button.disabled=!parcel.visible;button.onclick=surprise;
+ ui.querySelector('#hud')!.append(button)
+}
+function surprise(){
+ if(!started||paused()||g.claim===g.day)return;
+ const i=g.story!,seed=g.seed!,[title,story]=stories[i];
+ const show=(prompt:string,labels:string[],action:(j:number)=>void,grid=false)=>{
+  panel(title,'<p class="story">'+prompt+'</p><div class="picks '+(grid?'grid':'')+'">'+labels.map(x=>'<button>'+x+'</button>').join('')+'</div>');
+  ui.querySelectorAll<HTMLButtonElement>('.picks button').forEach((btn,j)=>btn.onclick=()=>action(j))
+ };
+ function win(message:string,cash=0,rep=0,stock=0){
+  if(g.claim===g.day)return;
+  g.claim=g.day;
+  rep=Math.min(100-g.rep,rep);stock=Math.min(100-g.stock,stock);
+  if(!cash&&!rep&&!stock){cash=30;message+=' Бонус за участие.'}
+  g.cash+=cash;g.rep+=rep;g.stock+=stock;save();render();
+  const result=[cash?'+'+money(cash):'',rep?'+'+rep+' к репутации':'',stock?'+'+stock+' ед. товара':''].filter(Boolean).join(' · ');
+  panel('Твоя награда','<div class="event-banner">✦ '+result+'</div><p class="story">'+message+'</p><button class="primary full" id="collect">Вернуться на площадь →</button>');
+  ui.querySelector('#collect')!.addEventListener('click',()=>ui.querySelector('#modal')?.classList.remove('open'))
+ }
+ if(i===0||i===5){
+  show(story,i?['Письмо из Парижа','Письмо из Рима','Письмо из Токио']:['🟦 Синяя','🟩 Зелёная','🟥 Красная'],j=>{
+   switch((seed+j)%3){
+    case 0:return win('Внутри приз от городского конкурса!',85);
+    case 1:return win('Поставщик прислал пробную партию.',0,0,9);
+    default:return win('В местном журнале вышла статья о твоём бренде.',0,4)
+   }
+  });return
+ }
+ if(i===1||i===7){
+  const icons=i===1?['★','◆','●']:['🌸','🍋','🍀'];
+  const order=[seed%3,Math.floor(seed/3)%3,Math.floor(seed/9)%3];
+  let step=0;
+  show(story+'<strong>'+order.map(j=>icons[j]).join('　')+'</strong>',['Готово →'],()=>{
+   const turn=()=>show('Повтори последовательность · '+(step+1)+' из 3',icons,j=>{
+    if(j!==order[step])return win('Почти! За помощь тебе оставили чаевые.',15);
+    if(++step===3)return win(i===1?'Заказ доставлен вовремя!':'Гирлянда зажглась. На площадь пришли гости!',65,2);
+    turn()
+   },true);
+   turn()
+  });return
+ }
+ if(i===3||i===8){
+  const target=seed%9;
+  show(story,Array.from({length:9},(_,j)=>i===3?(j===target?'☀':'★'):(j===target?'🔑 ◆':'🔑 ●')),j=>{
+   if(j===target)win('Отлично! Находка принесла тебе премию.',70,1);
+   else surpriseHint()
+  },true);return
+ }
+ function surpriseHint(){ui.querySelector('.story')!.textContent='Попробуй ещё раз. '+story}
+ if(i===4){
+  show(story,['Гарантированные 50 $','Рискнуть · 15 или 120 $'],j=>!j?win('Место забронировано, деньги уже на счёте.',50):seed%2?win('Ярмарка собрала толпу!',120):win('Пошёл дождь. Продаж было немного.',15));return
+ }
+ const options:Record<number,string[]>={
+  2:['Снять обзор товара','Провести розыгрыш'],
+  6:['Объявить о скидке','Рассказать историю бренда'],
+  9:['Открыть общий прилавок','Устроить бесплатный мастер-класс']
+ };
+ show(story,options[i],j=>j?win(['Зрители делятся роликом.','Слушатели запомнили твой бренд.','Гости рекомендуют тебя друзьям.'][i===2?0:i===6?1:2],0,4):win('Первые покупатели уже у витрины!',45+seed%46))
+}
+
 // weather particles
 const rainGeo=new THREE.BufferGeometry();const rainN=450;const rainPos=new Float32Array(rainN*3);for(let i=0;i<rainN;i++){rainPos[i*3]=(Math.random()-.5)*60;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=(Math.random()-.5)*60}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:'#d7edf4',size:.07,transparent:true,opacity:.7}));rain.visible=false;scene.add(rain);
-avatar.scale.setScalar(.71);
+chooseAvatar();
 let started=false,goal:THREE.Vector3|null=null,visit=-1,previous=performance.now(),focus=0;
 const keys=new Set<string>(),ray=new THREE.Raycaster(),floor=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const here=()=>stops.findIndex(x=>Math.hypot(x-avatar.position.x,avatar.position.z-1.6)<1.42);
@@ -139,12 +370,12 @@ function enter(i:number){
 }
 function routes(){
  paint();keys.clear();
- if(!started)return;
+ if(!started){parcel.visible=halo.visible=false;return}
  const nav=document.createElement('nav');nav.id='routes';
  nav.innerHTML=names().map((n,i)=>'<button><b>'+n+'</b><small>'+tasks()[i]+'</small></button>').join('');
  nav.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>go(i));
  ui.querySelector('#hud')!.append(nav)
- const mission=document.createElement("div");mission.id="mission";mission.textContent=g.stock?'Выбери здание или заверши день':'Товар закончился. Пополни запасы в магазине';nav.after(mission)
+ const mission=document.createElement("div");mission.id="mission";mission.textContent=g.stock?'Выбери здание или заверши день':'Товар закончился. Пополни запасы в магазине';nav.after(mission);daily()
 }
 window.addEventListener('keydown',e=>{
  if(!started||paused()||e.target instanceof HTMLInputElement)return;
@@ -157,6 +388,7 @@ window.addEventListener('blur',()=>keys.clear());
 canvas.addEventListener('pointerdown',e=>{
  if(!started||paused())return;
  ray.setFromCamera(new THREE.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
+ if(parcel.visible&&ray.intersectObject(parcel,true).length){surprise();return}
  const h=ray.intersectObjects(hits,false)[0];
  if(h){go(hits.indexOf(h.object as THREE.Mesh));return}
  visit=-1;goal=ray.ray.intersectPlane(floor,new THREE.Vector3());
@@ -166,15 +398,18 @@ function animate(now:number){
  requestAnimationFrame(animate);
  const dt=Math.min(.15,(now-previous)/1000);previous=now;
  const pos=avatar.position;
+ parcel.position.set(1.95,.81+.13*Math.sin(now*.003),5.2);
+ parcel.rotation.y=now*.001;
+ halo.position.set(parcel.position.x,.045,parcel.position.z);
  if(started&&!paused()){
  const has=(a:string,b:string)=>Number(keys.has(a)||keys.has(b));
  const v=new THREE.Vector3(has('arrowright','d')-has('arrowleft','a'),0,has('arrowdown','s')-has('arrowup','w'));
  if(v.lengthSq()){visit=-1;goal=null;v.normalize().multiplyScalar(5*dt)}
  else if(goal)v.subVectors(goal,pos).clampLength(0,6*dt);
  pos.add(v);pos.x=THREE.MathUtils.clamp(pos.x,-11,11);pos.z=THREE.MathUtils.clamp(pos.z,1.25,8);
- if(v.lengthSq())avatar.rotation.y=Math.atan2(v.x,v.z);
- avatar.children[3].rotation.x=v.lengthSq()?Math.sin(now*.016)*.56:0;
- avatar.children[4].rotation.x=-avatar.children[3].rotation.x;
+ walk(v,now,dt);
+
+
  if(goal&&goal.distanceTo(pos)<.02){goal=null;if(visit>=0)enter(visit)}
  const near=here();
  ui.querySelectorAll<HTMLButtonElement>('#routes button').forEach((btn,i)=>{
@@ -254,16 +489,37 @@ function render(){const q=t(),p=products[g.biz];ui.innerHTML=`<style>
 #hud .stats b{font-family:sans-serif}
 @media(max-width:850px){#hud #next,#hud .action{gap:2px;letter-spacing:0;font-size:clamp(8px,2.3vw,10px);padding:10px 3px}#hud .stats{gap:10px}#hud .stats b{font-size:16px}#hud .district{font-size:9px}#hud .mini-logo small{display:none}}
 @media(max-width:540px){#intro .logo{font-size:16vw}#intro .intro-copy{padding:20px;max-width:100vw}#hud .stats{left:6px}#hud .stats small{letter-spacing:.5px}}
+#ui .avatars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:9px 0 16px}
+#ui .avatars .av{color:white;background:#203438;font:bold 11px sans-serif;letter-spacing:0;border-radius:10px;width:100%;height:auto;padding:0 0 6px;overflow:hidden}
+#ui .avatars img{width:100%;display:block;margin-bottom:5px}
+#ui .avatars .on{background:#d7fa35;color:#14251e;outline-offset:0}
+#ui #extra{position:absolute;top:66px;right:22px;pointer-events:auto;background:#ffca56;color:#2d1f17;border:1px solid #fff4bc;border-radius:18px;padding:10px 13px;font:700 13px sans-serif;box-shadow:0 3px 12px #29160224}
+#ui #extra:disabled{background:#263e3c;color:white;border:0}
+#ui .story{font:500 17px/1.45 sans-serif}
+.story strong{display:block;text-align:center;font-size:26px;margin:22px 0}
+.picks{display:grid;gap:9px;margin-top:18px}
+.picks button{min-height:48px;padding:10px;border-radius:12px;background:#d7fa35;color:#192522;border:none;font:bold 16px sans-serif}
+.picks button:hover{background:#ffe27e}
+.picks.grid{grid-template-columns:repeat(3,1fr)}
+.picks.grid button{font-size:23px}
+@media(max-width:760px){#ui #extra{top:111px;right:9px;font-size:12px;padding:9px 11px}}
+@media(max-height:520px){#ui #extra{top:48px;right:6px;font-size:11px;padding:8px}}
+@media(max-height:820px){#intro .intro-copy{padding-top:15px;padding-bottom:15px}#intro .logo{font-size:clamp(44px,7vw,72px)}#intro .creator label{margin:9px 0}#intro .choice{min-height:60px}}
+@media(prefers-reduced-motion:no-preference){
+#collect{animation:prize .35s ease-out}
+#modal .modal-card:has(#collect) .event-banner{animation:prize .4s ease-out}
+@keyframes prize{0%{transform:scale(.75);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1)}}
+}
 </style>
-<div id="intro" class="intro ${started?'hidden':''}"><div class="intro-copy"><div class="eyebrow">✳ БИЗНЕС-СИМУЛЯТОР</div><div class="logo">MARKET<br/><span>LEAGUE</span><i>ОТКРЫТЫЙ МИР</i></div><p class="lead">${q.welcome}</p><p class="sub">${q.choose}</p><div class="creator"><label>${q.brand}<input id="brand" maxlength="14" value="${g.brand.split('&').join('&amp;').split('<').join('&lt;').split('"').join('&quot;')}"/></label><div class="choices"><button class="choice ${g.biz==='sneakers'?'selected':''}" data-biz="sneakers"><b>01</b><span>✦</span>${q.sneakers}</button><button class="choice ${g.biz==='cafe'?'selected':''}" data-biz="cafe"><b>02</b><span>◉</span>${q.cafe}</button><button class="choice ${g.biz==='tech'?'selected':''}" data-biz="tech"><b>03</b><span>⌁</span>${q.tech}</button></div><label>ПЕРСОНАЖ<div class="avatars"><button data-avatar="0" class="av ${g.avatar===0?'on':''}">◉</button><button data-avatar="1" class="av ${g.avatar===1?'on':''}">◉</button><button data-avatar="2" class="av ${g.avatar===2?'on':''}">◉</button><button data-avatar="3" class="av ${g.avatar===3?'on':''}">◉</button></div></label><button class="primary launch" id="launch">${q.launch} <span>↗</span></button>${g.day>1?`<button class="text-btn" id="resume">${q.resume}</button>`:''}</div></div><div class="intro-art"><div class="art-tag">ГОРОД НОВА / 2026</div><div class="art-stamp">ТВОЙ<br/>ХОД</div><div class="art-bottom">СОЗДАЙ СВОЙ БРЕНД</div></div></div>
+<div id="intro" class="intro ${started?'hidden':''}"><div class="intro-copy"><div class="eyebrow">✳ БИЗНЕС-СИМУЛЯТОР</div><div class="logo">MARKET<br/><span>LEAGUE</span><i>ОТКРЫТЫЙ МИР</i></div><p class="lead">${q.welcome}</p><p class="sub">${q.choose}</p><div class="creator"><label>${q.brand}<input id="brand" maxlength="14" value="${g.brand.split('&').join('&amp;').split('<').join('&lt;').split('"').join('&quot;')}"/></label><div class="choices"><button class="choice ${g.biz==='sneakers'?'selected':''}" data-biz="sneakers"><b>01</b><span>✦</span>${q.sneakers}</button><button class="choice ${g.biz==='cafe'?'selected':''}" data-biz="cafe"><b>02</b><span>◉</span>${q.cafe}</button><button class="choice ${g.biz==='tech'?'selected':''}" data-biz="tech"><b>03</b><span>⌁</span>${q.tech}</button></div><div>ПЕРСОНАЖ${picker()}</div><button class="primary launch" id="launch">${q.launch} <span>↗</span></button>${g.day>1?`<button class="text-btn" id="resume">${q.resume}</button>`:''}</div></div><div class="intro-art"><div class="art-tag">ГОРОД НОВА / 2026</div><div class="art-stamp">ТВОЙ<br/>ХОД</div><div class="art-bottom">СОЗДАЙ СВОЙ БРЕНД</div></div></div>
 <div id="hud" class="hud ${started?'':'hidden'}"><header class="topbar"><div class="mini-logo">M<span>/</span>L <small>ОТКРЫТЫЙ МИР</small></div><div class="district"><span class="live-dot"></span>${q.district}<small> • ${(g.weather==='Rain'?'ДОЖДЬ':g.weather==='Cloudy'?'ОБЛАЧНО':'ЯСНО')}</small></div><div class="top-actions"><button id="theme" class="icon-btn">◐</button><button id="settings" class="icon-btn">⚙</button></div></header><section class="stats"><div><small>${q.day}</small><b>${String(g.day).padStart(2,'0')}<em>/30</em></b></div><div><small>${q.cash}</small><b>${money(g.cash)}</b></div><div><small>${q.rep}</small><b>${Math.round(g.rep)}<em>/100</em></b></div><div><small>${q.sales}</small><b>${g.units}</b></div></section><div class="bottom-ui"><div class="business-card"><div class="card-head"><div><small>${q.business}</small><h3>${g.brand.split('&').join('&amp;').split('<').join('&lt;').split('"').join('&quot;')}</h3><span class="sector">${p.label.toUpperCase()} · УР. ${g.level}</span></div><div class="brand-mark">${g.biz==='sneakers'?'✦':g.biz==='cafe'?'◉':'⌁'}</div></div><div class="metrics"><div><small>${q.profit}</small><b class="${lastReport.profit>=0?'positive':'negative'}">${money(lastReport.profit)}</b></div><div><small>${q.demand}</small><b>${Math.round(lastReport.demand||p.demand)}%</b></div></div><div class="bar"><span style="width:${g.rep}%"></span></div><div class="card-actions"><button class="action active" data-panel="business">▦ ${q.shop}</button><button class="action" data-panel="city">⌖ ${q.city}</button><button class="action" data-panel="rivals">⇄ ${q.rivals}</button></div></div><div class="playbook"><div class="play-head"><span>✳ ${q.tip}</span><small>01 / 03</small></div><p>${lastReport.lesson||q.hint}</p><button class="primary" id="next">${q.next} <span>→</span></button></div></div><div class="controls-hint">⌨ ${q.move}</div><div class="toast" id="toast"></div><div class="modal" id="modal"></div><div class="touch-controls"><button id="up">▲</button><div><button id="left">◀</button><button id="down">▼</button><button id="right">▶</button></div></div></div>`;
 wire();routes();}
-function wire(){const $=(s:string)=>ui.querySelector(s);ui.querySelectorAll<HTMLElement>('[data-biz]').forEach(b=>b.onclick=()=>{g.biz=b.dataset.biz as Biz;g.price=products[g.biz].base;render()});ui.querySelectorAll<HTMLElement>('[data-avatar]').forEach(b=>b.onclick=()=>{g.avatar=Number(b.dataset.avatar);const colors=['#b87955','#e0b08b','#8e5c43','#d2a17c'];(avatar.children[1] as THREE.Mesh).material=mat(colors[g.avatar]);render()});$('#launch')?.addEventListener('click',()=>{g.brand=(($('#brand') as HTMLInputElement).value||'МОЙ БРЕНД').toUpperCase();start()});$('#resume')?.addEventListener('click',start);$('#theme')?.addEventListener('click',()=>{g.theme=g.theme==='dark'?'light':'dark';document.body.classList.toggle('light',g.theme==='light')});$('#settings')?.addEventListener('click',settings);$('#next')?.addEventListener('click',nextDay);ui.querySelectorAll<HTMLElement>('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel!));ui.querySelectorAll<HTMLElement>('.touch-controls button').forEach(b=>{const k=b.id==='up'?'w':b.id==='down'?'s':b.id==='left'?'a':'d';b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys.delete(k)))})}
+function wire(){const $=(s:string)=>ui.querySelector(s);ui.querySelectorAll<HTMLElement>('[data-biz]').forEach(b=>b.onclick=()=>{g.brand=(ui.querySelector('#brand') as HTMLInputElement).value;g.biz=b.dataset.biz as Biz;g.price=products[g.biz].base;render()});bindPicker();$('#launch')?.addEventListener('click',()=>{g.brand=(($('#brand') as HTMLInputElement).value||'МОЙ БРЕНД').toUpperCase();start()});$('#resume')?.addEventListener('click',start);$('#theme')?.addEventListener('click',()=>{g.theme=g.theme==='dark'?'light':'dark';document.body.classList.toggle('light',g.theme==='light')});$('#settings')?.addEventListener('click',settings);$('#next')?.addEventListener('click',nextDay);ui.querySelectorAll<HTMLElement>('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel!));ui.querySelectorAll<HTMLElement>('.touch-controls button').forEach(b=>{const k=b.id==='up'?'w':b.id==='down'?'s':b.id==='left'?'a':'d';b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys.delete(k)))})}
 function openPanel(which:string){const q=t(),p=products[g.biz];if(which==='business'){panel(q.market,`<div class="control-row"><label>${q.price}<strong id="pricev">${money(g.price)}</strong><input id="price" type="range" min="${Math.round(p.cost*1.1)}" max="${Math.round(p.base*2.2)}" value="${g.price}"/></label><label>${q.stock}<strong id="stockv">${g.stock}</strong><input id="stock" type="range" min="0" max="100" value="${g.stock}"/></label><label>${q.ads}<strong id="adsv">${money(g.ads)}</strong><input id="ads" type="range" min="0" max="300" step="10" value="${g.ads}"/></label><label>${q.quality}<strong id="qualityv">${g.quality}/5</strong><input id="quality" type="range" min="1" max="5" value="${g.quality}"/></label></div><p class="modal-note">${q.priceLow}</p><button class="primary full" id="apply">ПРИМЕНИТЬ</button><button class="text-btn" id="upgrade">✦ ${q.invest} · $450</button>`);['price','stock','ads','quality'].forEach(id=>{const el=document.querySelector<HTMLInputElement>('#'+id)!;el.oninput=()=>{const v=Number(el.value);const target=document.querySelector('#'+id+'v')!;target.textContent=id==='price'||id==='ads'?money(v):id==='quality'?v+'/5':String(v)}});document.querySelector('#upgrade')?.addEventListener('click',()=>{if(g.cash>=450){g.cash-=450;g.level++;g.quality=Math.min(5,g.quality+1);g.rep=Math.min(100,g.rep+4);save();document.querySelector('#modal')?.classList.remove('open');render();toast('Витрина обновлена. Репутация выросла.')}else toast('Для улучшения витрины нужно 450 $.')});document.querySelector('#apply')!.addEventListener('click',()=>{g.price=Number((document.querySelector('#price') as HTMLInputElement).value);g.stock=Number((document.querySelector('#stock') as HTMLInputElement).value);g.ads=Number((document.querySelector('#ads') as HTMLInputElement).value);g.quality=Number((document.querySelector('#quality') as HTMLInputElement).value);document.querySelector('#modal')?.classList.remove('open');render();toast('Настройки сохранены. Заверши день, чтобы увидеть результат.');save()})}
 else if(which==='city'){panel(q.city,names().map((name,i)=>'<button class="primary full" style="margin:6px 0" data-go="'+i+'">'+name+' · '+tasks()[i]+'</button>').join(''));ui.querySelectorAll<HTMLElement>('[data-go]').forEach((b,i)=>b.onclick=()=>{ui.querySelector('#modal')?.classList.remove('open');go(i)})}
 else{panel(q.rivals,`<div class="rival-card"><div class="rival-logo">${p.competitor.slice(0,2)}</div><div><b>${p.competitor}</b><small>Конкурент · ${g.rep>65?'Активно борется за клиентов':'Набирает обороты'}</small></div><strong>${Math.max(1,Math.round(52+g.day*.7))}%</strong></div><p class="modal-note">Чем выше твоя репутация, тем активнее конкурент меняет цены и рекламу. Следи за качеством товара и ценами.</p><button class="primary full" id="deal">${q.deal} ↗</button>`);document.querySelector('#deal')?.addEventListener('click',()=>{panel(q.negotiate,`<div class="deal-offer"><small>ПРЕДЛОЖЕНИЕ ПОСТАВЩИКА</small><h2>УЛУЧШЕНИЕ ТОВАРА</h2><p>За ${money(180)} поставщик повысит качество товара на один уровень. Максимальный уровень — 5.</p><button class="primary full" id="accept">ПРИНЯТЬ</button><button class="text-btn" id="decline">ОТКАЗАТЬСЯ</button></div>`);document.querySelector('#accept')?.addEventListener('click',()=>{if(g.cash>=180){g.cash-=180;g.quality=Math.min(5,g.quality+1);toast('Сделка заключена.');save()}else toast('Недостаточно денег для сделки.');document.querySelector('#modal')?.classList.remove('open');render()});document.querySelector('#decline')?.addEventListener('click',()=>document.querySelector('#modal')?.classList.remove('open'))})}}
 function nextDay(){const p=products[g.biz];const weatherRoll=Math.random();g.weather=weatherRoll<.15?'Rain':weatherRoll<.3?'Cloudy':'Clear';rain.visible=g.weather==='Rain';const eventRoll=Math.random();let event='';let multiplier=1;let extraCost=0;if(eventRoll<.18){event='festival';multiplier=1.38}else if(eventRoll<.32){event='supply';extraCost=90;multiplier=.82}else if(eventRoll<.45){event='trend';multiplier=1.22}else if(eventRoll<.55){event='slow';multiplier=.78}const rivalPrice=p.base*(.88+Math.random()*.3);const priceFit=Math.max(.35,1-Math.abs(g.price-p.base*.96)/(p.base*1.7));const qualityBoost=.72+g.quality*.085;const marketing=1+Math.min(g.ads/500,.6);const reputation=.7+g.rep/160;const weatherFactor=g.weather==='Rain'?.88:1;const demand=p.demand*priceFit*qualityBoost*marketing*reputation*multiplier*weatherFactor;const potential=Math.max(0,Math.round(demand*(.78+Math.random()*.45)));const sold=Math.min(g.stock,potential);const revenue=sold*g.price;const cost=sold*p.cost+g.ads+extraCost;const profit=revenue-cost;g.cash+=profit;g.stock-=sold;g.units+=sold;g.profit+=profit;g.rep=THREE.MathUtils.clamp(g.rep+(profit>0?1.5: -1)+(sold>potential*.8?1:0)+(g.quality>=4?1:0),0,100);g.day++;if(g.cash<0)g.cash=0;if(g.day%4===0&&g.cash>0){g.level++;g.rep=Math.min(100,g.rep+2)}if(event==='festival')lastReport.lesson='На фестиваль пришло много людей. В такие дни стоит увеличить запас товара.';else if(event==='supply')lastReport.lesson='Из-за задержки поставки расходы выросли. Оставляй деньги на непредвиденные траты.';else if(event==='trend')lastReport.lesson='Спрос вырос из-за нового тренда. Проверь, хватит ли товара на завтра.';else if(profit<0)lastReport.lesson='Расходы превысили выручку. Проверь цену и рекламный бюджет.';else if(sold===g.stock&&g.stock===0)lastReport.lesson='Товар закончился. Пополни запасы перед следующим днём.';else if(g.price>p.base*1.35)lastReport.lesson='Покупатели сравнивают цену и качество. Подумай, за что они готовы платить больше.';else if(g.ads>profit*.45)lastReport.lesson='На рекламу ушла значительная часть выручки. Попробуй уменьшить бюджет и сравни прибыль.';else lastReport.lesson='Сегодня продажи покрыли расходы. Попробуй изменить один параметр и сравни результаты.';lastReport={...lastReport,sold,revenue,cost,profit,demand:Math.round(demand),event};save();render();const eventText=event==='festival'?t().eventGood:event==='supply'?t().eventBad:event==='trend'?'Новый тренд повысил спрос.':event==='slow'?'Сегодня покупатели тратят меньше.':'Ситуация на рынке стабильна.';panel(t().newDay,`<div class="day-result"><div><small>${t().sales}</small><b>${sold}</b></div><div><small>ВЫРУЧКА</small><b>${money(revenue)}</b></div><div><small>${t().profit}</small><b class="${profit>=0?'positive':'negative'}">${money(profit)}</b></div></div><div class="event-banner">✳ ${eventText}</div><p class="modal-note">${lastReport.lesson}</p><p class="modal-note">${t().save}</p><button class="primary full" id="continue">ПРОДОЛЖИТЬ →</button>`);document.querySelector('#continue')?.addEventListener('click',()=>document.querySelector('#modal')?.classList.remove('open'))}
-function settings(){panel('НАСТРОЙКИ',`<div class="settings-list"><button id="sound">♫ ${t().sound} <span>ВКЛ. / ВЫКЛ.</span></button><button id="mode">◐ ${g.theme==='dark'?t().light:t().dark}</button><button id="reset">↻ НАЧАТЬ ЗАНОВО</button></div><p class="modal-note">${t().save} ${t().move}</p>`);document.querySelector('#mode')?.addEventListener('click',()=>{g.theme=g.theme==='dark'?'light':'dark';document.body.classList.toggle('light',g.theme==='light');settings();save()});document.querySelector('#reset')?.addEventListener('click',()=>{if(confirm('Начать игру заново? Текущий прогресс будет потерян.')){g={...defaults};save();started=false;render();}});document.querySelector('#sound')?.addEventListener('click',()=>{soundOn=!soundOn;toast(soundOn?'Звук включён':'Звук выключен')})}
+function settings(){panel('НАСТРОЙКИ',`ПЕРСОНАЖ${picker()}<div class="settings-list"><button id="sound">♫ ${t().sound} <span>ВКЛ. / ВЫКЛ.</span></button><button id="mode">◐ ${g.theme==='dark'?t().light:t().dark}</button><button id="reset">↻ НАЧАТЬ ЗАНОВО</button></div><p class="modal-note">${t().save} ${t().move}</p>`);bindPicker();document.querySelector('#mode')?.addEventListener('click',()=>{g.theme=g.theme==='dark'?'light':'dark';document.body.classList.toggle('light',g.theme==='light');settings();save()});document.querySelector('#reset')?.addEventListener('click',()=>{if(confirm('Начать игру заново? Текущий прогресс будет потерян.')){g={...defaults};chooseAvatar();save();started=false;render();}});document.querySelector('#sound')?.addEventListener('click',()=>{soundOn=!soundOn;toast(soundOn?'Звук включён':'Звук выключен')})}
 let soundOn=true;let audio:AudioContext|null=null;function blip(){if(!soundOn||!audio)return;const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.setValueAtTime(620,audio.currentTime);osc.frequency.exponentialRampToValueAtTime(360,audio.currentTime+.07);gain.gain.setValueAtTime(.035,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.08);osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+.085)}document.addEventListener('pointerdown',()=>{if(soundOn&&!audio)audio=new AudioContext();blip()});
 // restore theme and boot
 if(g.theme==='light')document.body.classList.add('light');if(g.day>1){started=false}render();
