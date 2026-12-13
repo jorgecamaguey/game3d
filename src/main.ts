@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 
 type Biz='sneakers'|'cafe'|'tech';
-type Game={deck?:number[];story?:number;storyDay?:number;seed?:number;claim?:number;campaign?:number;name:string;avatar:number;biz:Biz;cash:number;rep:number;day:number;price:number;stock:number;ads:number;quality:number;level:number;units:number;profit:number;history:number[];theme:string;lang:string;weather:string;brand:string};
+type Game={arcade?:number;stars?:number;misses?:number;wins?:number;deck?:number[];story?:number;storyDay?:number;seed?:number;claim?:number;campaign?:number;name:string;avatar:number;biz:Biz;cash:number;rep:number;day:number;price:number;stock:number;ads:number;quality:number;level:number;units:number;profit:number;history:number[];theme:string;lang:string;weather:string;brand:string};
 const defaults:Game={name:'Rookie',avatar:0,biz:'sneakers',cash:1200,rep:50,day:1,price:65,stock:24,ads:80,quality:2,level:1,units:0,profit:0,history:[],theme:'dark',lang:'ru',weather:'Clear',brand:'МОЙ БРЕНД'};
 let g:Game={...defaults,...JSON.parse(localStorage.getItem('ml-save')||'{}')};
 document.documentElement.lang='ru';
@@ -18,7 +18,7 @@ const ru={
  priceLow:'Низкая цена помогает продавать больше. Чтобы покупатели платили дороже, повышай качество товара и укрепляй репутацию.',
  eventGood:'Уличный фестиваль привлёк больше покупателей!',eventBad:'Поставка задержалась. Расходы выросли.'
 };
-const t=()=>ru;let money=(n:number)=>'$'+Math.round(n).toLocaleString('ru-RU');let save=()=>localStorage.setItem('ml-save',JSON.stringify(g));
+const t=()=>ru;const money=(n:number)=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('ru-RU',{maximumFractionDigits:2});let save=()=>localStorage.setItem('ml-save',JSON.stringify(g));
 const ui=document.querySelector<HTMLDivElement>('#ui')!;const canvas=document.querySelector<HTMLCanvasElement>('#world')!;
 // --- Three.js city ---
 const scene=new THREE.Scene();scene.background=new THREE.Color('#a9c5cb');scene.fog=new THREE.Fog('#a9c5cb',34,105);
@@ -261,94 +261,185 @@ for(const a of [0,Math.PI/2])piece(parcel,cube,'#ffcd32',0,.03,0,.16,.76,.85).ro
 for(const s of [-1,1])piece(parcel,ball,'#ffce32',s*.14,.49,0,.19,.087,.114).rotation.z=s*.48;
 const halo=new THREE.Mesh(new THREE.RingGeometry(.58,.65,36),new THREE.MeshBasicMaterial({color:'#fff579',side:THREE.DoubleSide}));
 halo.rotation.x=-Math.PI/2;scene.add(halo);
-const stories=[
- ['Посылка без адреса','Выбери одну из трёх коробок. Внутри подарок для бизнеса.'],
- ['Перепутанные заказы','Курьер забыл код. Запомни три значка и повтори их по порядку.'],
- ['В кадре','Блогер снимает ролик у твоей витрины. Что предложишь?'],
- ['Найди талисман','Среди звёзд спряталось солнце. Нажми на него.'],
- ['Ночной рынок','Освободилось место на ярмарке. Забрать оплату сразу или рискнуть ради большей выручки?'],
- ['Гость из будущего','Гость оставил три конверта. Открыть можно только один.'],
- ['Местное радио','Тебе дали 10 секунд в эфире. О чём расскажешь?'],
- ['Праздничная гирлянда','Повтори узор, чтобы зажечь огни на площади.'],
- ['Срочная доставка','У курьера перепутались ключи. Найди ключ с ромбом.'],
- ['Соседская ярмарка','Магазин по соседству предлагает устроить распродажу вместе.']
+// Three rounds per deck. Each round visits every mechanic exactly once.
+const titles=[
+ ['Солнце среди звёзд','Секретный ключ','Пропавший заказ'],
+ ['Заказ курьера','Огни витрины','Фруктовый ряд'],
+ ['Прибыль с продажи','Цена рекламы','План закупки'],
+ ['Удачный кадр','Настройка радио','Печать на упаковке'],
+ ['Перепутанные цены','Очередь за кофе','Срочная доставка'],
+ ['Рекламная дуэль','Два поставщика','Выбор ярмарки'],
+ ['Парные витрины','Потерянный багаж','Подарки для гостей'],
+ ['Гость в прямом эфире','Уличный концерт','Соседская ярмарка']
 ];
 const draw=(n:number)=>Math.floor(Math.random()*n);
+function mixed<T>(values:T[],pick=draw){
+ const a=values.slice();
+ for(let i=a.length-1;i>0;i--){const j=pick(i+1);[a[i],a[j]]=[a[j],a[i]]}
+ return a
+}
 function daily(){
+ if(g.arcade!==1){g.deck=[];g.arcade=1;g.storyDay=undefined;g.story=undefined;g.stars=0}
  if(g.storyDay!==g.day||g.story==null){
   if(!g.deck?.length){
-   g.deck=stories.map((_,i)=>i);
-   for(let j=g.deck.length-1;j>0;j--){
-    const k=draw(j+1);[g.deck[j],g.deck[k]]=[g.deck[k],g.deck[j]]
+   const deck:number[]=[];
+   const variants=titles.map(()=>mixed([0,1,2]));
+   for(let round=0;round<3;round++){
+    const order=mixed(titles.map((_,i)=>i));
+    const previous=deck.length?deck[deck.length-1]:g.story;
+    if(previous!=null&&order[0]===Math.floor(previous/3))order.reverse();
+    if(g.story==null&&!round){const j=order.indexOf(0);[order[0],order[j]]=[order[j],order[0]];variants[0]=[0,1,2]}
+    for(const k of order)deck.push(k*3+variants[k][round])
    }
-   if(g.deck[g.deck.length-1]===g.story)g.deck.reverse()
+   g.deck=deck.reverse()
   }
-  g.story=g.deck.pop()!;g.storyDay=g.day;g.seed=draw(90000);save()
+  g.story=g.deck.pop()!;g.storyDay=g.day;g.seed=draw(10000000);g.misses=0
  }
+ save();
  parcel.visible=halo.visible=g.claim!==g.day;
  const button=document.createElement('button');button.id='extra';
- button.textContent=parcel.visible?'🎁 Открыть сюрприз':'✓ Сюрприз получен';
- button.disabled=!parcel.visible;button.onclick=surprise;
+ button.textContent=(parcel.visible?'🎁 Сюрприз':'✓ Готово')+'  ·  ★ '+(g.stars||0);
+ button.onclick=parcel.visible?surprise:rewards;
  ui.querySelector('#hud')!.append(button)
+}
+function rewards(){
+ panel('Звёзды района','<p class="story">У тебя ★ '+(g.stars||0)+'. Каждые 10 звёзд приносят 100 $ на развитие бизнеса. Следующий подарок появится завтра.</p>')
 }
 function surprise(){
  if(!started||paused()||g.claim===g.day)return;
- const i=g.story!,seed=g.seed!,[title,story]=stories[i];
- const show=(prompt:string,labels:string[],action:(j:number)=>void,grid=false)=>{
-  panel(title,'<p class="story">'+prompt+'</p><div class="picks '+(grid?'grid':'')+'">'+labels.map(x=>'<button>'+x+'</button>').join('')+'</div>');
-  ui.querySelectorAll<HTMLButtonElement>('.picks button').forEach((btn,j)=>btn.onclick=()=>action(j))
+ const id=g.story!,kind=Math.floor(id/3),v=id%3,title=titles[kind][v];
+ let state=g.seed!;
+ const pick=(n:number)=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return Math.floor(state/4294967296*n)};
+ const shuffle=<T,>(a:T[])=>mixed(a,pick);
+ const level=Math.min(2,Math.floor((g.wins||0)/6));
+ const stars=()=>Math.max(1,3-(g.misses||0));
+ const show=(prompt:string,labels:string[],action:(j:number)=>void,cols=1,extra='')=>{
+  panel(title,'<div class="challenge"><div class="score"></div><p class="story">'+prompt+'</p>'+extra+'<div class="picks" style="grid-template-columns:repeat('+cols+',minmax(0,1fr))">'+labels.map(x=>'<button>'+x+'</button>').join('')+'</div><div class="clue" role="status"></div></div>');
+  score();buttons().forEach((btn,j)=>btn.onclick=()=>action(j))
  };
- function win(message:string,cash=0,rep=0,stock=0){
+ const buttons=()=>Array.from(ui.querySelectorAll<HTMLButtonElement>('.challenge .picks button'));
+ function score(){ui.querySelector('.score')!.textContent='★'.repeat(stars())+'☆'.repeat(3-stars())+'   ·   За каждые 10 звёзд +100 $'}
+ function clue(text:string){ui.querySelector('.clue')!.textContent=text}
+ function miss(text:string){g.misses=(g.misses||0)+1;score();clue(text);save()}
+ function win(lesson:string,cash=50,rep=1){
   if(g.claim===g.day)return;
-  g.claim=g.day;
-  rep=Math.min(100-g.rep,rep);stock=Math.min(100-g.stock,stock);
-  if(!cash&&!rep&&!stock){cash=30;message+=' Бонус за участие.'}
-  g.cash+=cash;g.rep+=rep;g.stock+=stock;save();render();
-  const result=[cash?'+'+money(cash):'',rep?'+'+rep+' к репутации':'',stock?'+'+stock+' ед. товара':''].filter(Boolean).join(' · ');
-  panel('Твоя награда','<div class="event-banner">✦ '+result+'</div><p class="story">'+message+'</p><button class="primary full" id="collect">Вернуться на площадь →</button>');
+  g.claim=g.day;g.wins=(g.wins||0)+1;
+  const before=g.stars||0;g.stars=before+stars();
+  const bonus=Math.floor(g.stars/10)>Math.floor(before/10)?100:0;
+  cash+=bonus+(stars()-1)*10;
+  rep=Math.min(100-g.rep,rep);g.cash+=cash;g.rep+=rep;save();render();
+  panel('Задание выполнено','<div class="event-banner">★ +'+stars()+' · +'+money(cash)+(rep?' · +'+rep+' к репутации':'')+'</div><p class="story">'+lesson+'</p><p class="progress">'+(bonus?'В награду включены 100 $ за 10 звёзд. ':'')+'До следующего бонуса · ★ '+(10-g.stars%10)+'</p><button class="primary full" id="collect">Вернуться на площадь →</button>');
   ui.querySelector('#collect')!.addEventListener('click',()=>ui.querySelector('#modal')?.classList.remove('open'))
  }
- if(i===0||i===5){
-  show(story,i?['Письмо из Парижа','Письмо из Рима','Письмо из Токио']:['🟦 Синяя','🟩 Зелёная','🟥 Красная'],j=>{
-   switch((seed+j)%3){
-    case 0:return win('Внутри приз от городского конкурса!',85);
-    case 1:return win('Поставщик прислал пробную партию.',0,0,9);
-    default:return win('В местном журнале вышла статья о твоём бренде.',0,4)
+ function later(ms:number,fn:()=>void){
+  const node=ui.querySelector('.challenge')!;
+  window.setTimeout(()=>{if(node.isConnected&&paused())fn()},ms)
+ }
+ function options(prompt:string,answers:string[],hint:string,lesson:string){
+  const choices=shuffle(answers.map((text,k)=>({text,k})));
+  show(prompt,choices.map(x=>x.text),j=>{
+   if(choices[j].k===0)win(lesson);
+   else{buttons()[j].disabled=true;miss(hint)}
+  })
+ }
+ if(kind===0){
+  const [item,cover,name]=[['☀','★','солнце'],['🔑','◆','ключ'],['📦','●','посылку']][v];
+  const size=level===2?16:9,cols=size===16?4:3;
+  const places=shuffle(Array.from({length:size},(_,j)=>j));
+  let round=0;
+  function reveal(){
+   const target=places[round],duration=Math.max(850,1650-level*250-round*200)+Math.min(3,g.misses||0)*500;
+   show('Запомни, где '+['солнце','ключ','посылка'][v]+'. Раунд '+(round+1)+' из 2.',places.map((_,j)=>j===target?item:cover),j=>{
+    if(j!==target){buttons()[j].disabled=true;buttons()[j].textContent='×';miss('Попробуй ещё раз. Можно подсмотреть.');return}
+    const all=buttons();all.forEach(b=>b.disabled=true);all[j].textContent=item;all[j].classList.add('found');
+    later(520,()=>{if(++round===2)win('Обе находки твои! Отличная зрительная память!');else reveal()})
+   },cols);
+   const all=buttons();all.forEach(b=>{b.disabled=true;b.classList.add('tile')});all[target].classList.add('found');
+   later(duration,()=>{
+    all.forEach((b,j)=>{b.textContent=cover;b.disabled=false;b.classList.remove('found');b.setAttribute('aria-label','Ячейка '+(j+1))});
+    ui.querySelector('.challenge .story')!.textContent='Где спрятали '+name+'? Раунд '+(round+1)+' из 2.';
+    const help=document.createElement('button');help.className='text-btn';help.textContent='Подсмотреть ещё раз';help.onclick=()=>{miss('');reveal()};
+    ui.querySelector('.challenge')!.append(help)
+   })
+  }
+  show('Пока значок виден, запомни его место. Когда все плитки станут одинаковыми, нажми на нужную. Два раунда.',['Начать'],reveal);return
+ }
+ if(kind===1){
+  const icons=[['✉','☎','✈','⚑'],['🟠','💎','🌸','🍀'],['🍓','🍋','🍇','🍏']][v];
+  const order=Array.from({length:3+level},()=>pick(4));if(new Set(order).size===1)order[1]=(order[0]+1)%4;let step=0;
+  function preview(){show('Запомни порядок слева направо.<strong>'+order.map(j=>icons[j]).join(' ')+'</strong>',['Начать'],turn)}
+  function turn(){show('Повтори по порядку. '+(step+1)+' из '+order.length,icons,j=>{
+   if(j!==order[step]){miss('Попробуй снова. Нужный значок подсвечен.');buttons()[order[step]].classList.add('found');return}
+   if(++step===order.length)win('Заказ собран без путаницы. Клиент оставил чаевые.');else turn()
+  },2,'<div class="trail">'+order.map((k,j)=>j<step?icons[k]:'○').join(' ')+'</div>')}
+  preview();return
+ }
+ if(kind===2){
+  const cost=3+pick(10),margin=2+pick(8),qty=3+pick(6),stock=2+pick(8);
+  const answer=[margin,qty,qty][v];
+  const prompts=[
+   'Цена товара '+money(cost+margin)+', закупка '+money(cost)+'. Сколько останется с продажи до других расходов?',
+   'Реклама стоит '+money(margin*qty)+'. С каждой продажи остаётся '+money(margin)+'. Сколько продаж нужно, чтобы окупить рекламу?',
+   'На завтра заказано '+(qty+stock)+' шт. В запасе '+stock+'. Сколько ещё нужно заказать?'];
+  options(prompts[v],[answer,answer+1,answer-1].map(n=>v?String(n):money(n)),['Вычти закупочную цену из цены продажи.','Раздели стоимость рекламы на доход с единицы.','Вычти остаток из заказа.'][v],
+   ['С каждой продажи остаётся '+money(margin)+'. Эти деньги покрывают рекламу и другие расходы.',qty+' × '+money(margin)+' = '+money(qty*margin)+'. Следующая продажа уже принесёт прибыль.','Заказали ровно столько, сколько не хватало. Деньги не застряли в лишних запасах.'][v]);return
+ }
+ if(kind===3){
+  let x=0,center=32+pick(37);const width=30-4*level;
+  show(['Поймай момент для фото.','Поймай частоту радиостанции.','Поставь печать точно в центр ленты.'][v]+' Нажми, когда метка в зелёной зоне.',['Стоп!'],()=>{
+   if(Math.abs(x-center)<=width/2)win(['Удачный снимок привёл новых гостей.','Эфир состоялся. Твой бренд услышал весь район.','Заказ упакован аккуратно и в срок.'][v]);
+   else miss('Ещё попытка. Теперь метка движется медленнее.')
+  },1,'<div class="track"><span style="left:'+(center-width/2)+'%;width:'+width+'%"></span><i></i></div>');
+  const pin=ui.querySelector<HTMLElement>('.track i')!;let last=performance.now(),phase=0;
+  function tick(now:number){
+   if(!pin.isConnected||!paused())return;
+   phase+=Math.min(80,now-last)/(1350+Math.min(4,g.misses||0)*500);last=now;
+   x=100*(1-Math.abs(1-phase%2));pin.style.left=x+'%';requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick);return
+ }
+ if(kind===4){
+  const start=pick(14)+1,vals=Array.from({length:4+level},(_,k)=>start+k*(2+v));
+  const order=shuffle(vals);if(order.every((n,i)=>n===vals[i]))order.reverse();let step=0;
+  show(['Расставь цены от самой низкой до самой высокой.','Выдай заказы по номерам от меньшего к большему.','Отправь заказы по срокам. Сначала самый срочный.'][v],order.map(n=>v===0?money(n):v===1?'№ '+n:n+' мин'),j=>{
+   if(order[j]!==vals[step]){miss('Сначала найди наименьшее из оставшихся чисел.');return}
+   buttons()[j].disabled=true;buttons()[j].textContent='✓';clue('');
+   if(++step===order.length)win('Всё по порядку! Когда задачи отсортированы, проще работать без задержек.')
+  },2);return
+ }
+ if(kind===5){
+  const a=3+pick(6),b=2+pick(4),c=a*b;
+  const cases=[
+   ['Какой канал дешевле в расчёте на одного клиента?',['Видео: $'+c+' за '+b+' клиентов','Баннер: $'+(a+2)*b+' за '+b+' клиентов'],'Сравни затраты на одного клиента.','Видео стоит $'+a+' за клиента, баннер — $'+(a+2)+'.'],
+   ['Где дешевле купить '+b+' шт. с учётом доставки?',['По $'+(a+1)+' с бесплатной доставкой','По $'+a+' плюс $'+(b+3)+' за доставку'],'Умножь цену на количество и прибавь доставку один раз.','С бесплатной доставкой выходит $'+(c+b)+'. Второе предложение на $3 дороже.'],
+   ['Где больше прибыль после аренды?',['Парк: выручка $'+(c+20)+', аренда $10','Центр: выручка $'+(c+40)+', аренда $35'],'Вычти аренду из выручки.','Парк принёс $'+(c+10)+', центр — $'+(c+5)+'. Большая выручка не всегда означает большую прибыль.']
+  ] as const;
+  const [prompt,answers,hint,lesson]=cases[v];options(prompt,[...answers],hint,lesson);return
+ }
+ if(kind===6){
+  const icons=[['🎩','👟','👓','🧢','👒','👛'],['🎒','🧳','👜','📦','💼','🎁'],['🌹','🍒','🎀','🍋','🍓','💎']][v].slice(0,3+level);
+  const cards=shuffle([...icons,...icons]);let prev=-1,left=icons.length,busy=false,turns=0;
+  show('Открывай по две карточки. Найди все пары.',cards.map(()=>'?'),j=>{
+   if(busy||j===prev)return;
+   const all=buttons();all[j].textContent=cards[j];
+   if(prev<0){prev=j;return}
+   const first=prev;prev=-1;
+   if(cards[first]===cards[j]){
+    all[first].disabled=all[j].disabled=true;clue('Пара найдена!');
+    if(!--left)win('Все пары собраны! За аккуратную работу тебе оставили бонус.')
+   }else{
+    busy=true;if(++turns>icons.length)miss('Попробуй ещё раз. Запомни эти картинки.');else clue('Запомни, где лежат эти две картинки.');
+    later(850,()=>{all[first].textContent=all[j].textContent='?';busy=false})
    }
-  });return
+  },icons.length===3?3:4);return
  }
- if(i===1||i===7){
-  const icons=i===1?['★','◆','●']:['🌸','🍋','🍀'];
-  const order=[seed%3,Math.floor(seed/3)%3,Math.floor(seed/9)%3];
-  let step=0;
-  show(story+'<strong>'+order.map(j=>icons[j]).join('　')+'</strong>',['Готово →'],()=>{
-   const turn=()=>show('Повтори последовательность · '+(step+1)+' из 3',icons,j=>{
-    if(j!==order[step])return win('Почти! За помощь тебе оставили чаевые.',15);
-    if(++step===3)return win(i===1?'Заказ доставлен вовремя!':'Гирлянда зажглась. На площадь пришли гости!',65,2);
-    turn()
-   },true);
-   turn()
-  });return
- }
- if(i===3||i===8){
-  const target=seed%9;
-  show(story,Array.from({length:9},(_,j)=>i===3?(j===target?'☀':'★'):(j===target?'🔑 ◆':'🔑 ●')),j=>{
-   if(j===target)win('Отлично! Находка принесла тебе премию.',70,1);
-   else surpriseHint()
-  },true);return
- }
- function surpriseHint(){ui.querySelector('.story')!.textContent='Попробуй ещё раз. '+story}
- if(i===4){
-  show(story,['Гарантированные 50 $','Рискнуть · 15 или 120 $'],j=>!j?win('Место забронировано, деньги уже на счёте.',50):seed%2?win('Ярмарка собрала толпу!',120):win('Пошёл дождь. Продаж было немного.',15));return
- }
- const options:Record<number,string[]>={
-  2:['Снять обзор товара','Провести розыгрыш'],
-  6:['Объявить о скидке','Рассказать историю бренда'],
-  9:['Открыть общий прилавок','Устроить бесплатный мастер-класс']
- };
- show(story,options[i],j=>j?win(['Зрители делятся роликом.','Слушатели запомнили твой бренд.','Гости рекомендуют тебя друзьям.'][i===2?0:i===6?1:2],0,4):win('Первые покупатели уже у витрины!',45+seed%46))
+ const prize=35+pick(31);
+ show(['Блогер зовёт в эфир.','На площади концерт.','Соседи устраивают ярмарку.'][v]+' Что нужнее сегодня?',[
+  ['Продать товар в эфире','Открыть киоск','Устроить распродажу'][v]+' · +'+money(prize),
+  ['Рассказать о бренде','Поддержать артистов','Провести мастер-класс'][v]+' · +4 к репутации'
+ ],j=>j?win('Репутация помогает привлекать покупателей в следующие дни.',0,4):win('Деньги уже на счёте. Их можно вложить в следующую кампанию.',prize,0));
+ if(g.rep>=100){buttons()[1].disabled=true;clue('Репутация уже максимальная.')}
 }
-
 // weather particles
 const rainGeo=new THREE.BufferGeometry();const rainN=450;const rainPos=new Float32Array(rainN*3);for(let i=0;i<rainN;i++){rainPos[i*3]=(Math.random()-.5)*60;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=(Math.random()-.5)*60}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:'#d7edf4',size:.07,transparent:true,opacity:.7}));rain.visible=false;scene.add(rain);
 chooseAvatar();
@@ -510,15 +601,43 @@ function render(){const q=t(),p=products[g.biz];ui.innerHTML=`<style>
 #modal .modal-card:has(#collect) .event-banner{animation:prize .4s ease-out}
 @keyframes prize{0%{transform:scale(.75);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1)}}
 }
+#modal .score,#modal .progress{font:600 13px/1.5 sans-serif;color:var(--text);margin:8px 0}
+#modal .clue,#modal #estimate{font:500 14px/1.42 sans-serif;margin:12px 0}
+#modal .challenge .picks button{min-width:0;overflow-wrap:anywhere;touch-action:manipulation}
+#modal .challenge button:disabled{opacity:.52}
+#modal .challenge button.tile{font:700 26px/1 sans-serif;min-height:54px;padding:5px;background:#30435c;color:#ffe9a4;opacity:1}
+#modal .challenge .picks .found{background:#ffcb46;color:#15232b;opacity:1}
+#modal .challenge .tile:focus:not(:focus-visible){outline:none}
+#modal .trail{font:24px/1.5 sans-serif;text-align:center}
+.track{height:28px;position:relative;background:#405267;border-radius:20px;margin:26px 8px}
+.track span,.track i{display:block;position:absolute;top:0;height:100%;background:#76e390}
+.track i{height:44px;width:7px;top:-8px;margin-left:-3px;border-radius:5px;background:#ffb741;box-shadow:0 0 0 2px #172531}
+#modal .modal-card .modal-note{font-size:13px;margin:12px 0}
+#modal .day-result b{font-size:clamp(14px,4vw,21px)}
+#modal .day-result>div{padding:10px 4px}
+#modal .control-row input{min-height:28px}
+@media(max-height:520px){#modal .modal-card:has(.challenge){padding:14px 20px;max-height:96vh}#modal .challenge .picks{gap:4px;margin-top:8px}#modal .challenge .picks button{min-height:35px;padding:5px}#modal .challenge .story,#modal .modal-card:has(.challenge) h2{margin:4px 0;font-size:15px}#modal .modal-card:has(.challenge) .eyebrow{display:none}}
 </style>
 <div id="intro" class="intro ${started?'hidden':''}"><div class="intro-copy"><div class="eyebrow">✳ БИЗНЕС-СИМУЛЯТОР</div><div class="logo">MARKET<br/><span>LEAGUE</span><i>ОТКРЫТЫЙ МИР</i></div><p class="lead">${q.welcome}</p><p class="sub">${q.choose}</p><div class="creator"><label>${q.brand}<input id="brand" maxlength="14" value="${g.brand.split('&').join('&amp;').split('<').join('&lt;').split('"').join('&quot;')}"/></label><div class="choices"><button class="choice ${g.biz==='sneakers'?'selected':''}" data-biz="sneakers"><b>01</b><span>✦</span>${q.sneakers}</button><button class="choice ${g.biz==='cafe'?'selected':''}" data-biz="cafe"><b>02</b><span>◉</span>${q.cafe}</button><button class="choice ${g.biz==='tech'?'selected':''}" data-biz="tech"><b>03</b><span>⌁</span>${q.tech}</button></div><div>ПЕРСОНАЖ${picker()}</div><button class="primary launch" id="launch">${q.launch} <span>↗</span></button>${g.day>1?`<button class="text-btn" id="resume">${q.resume}</button>`:''}</div></div><div class="intro-art"><div class="art-tag">ГОРОД НОВА / 2026</div><div class="art-stamp">ТВОЙ<br/>ХОД</div><div class="art-bottom">СОЗДАЙ СВОЙ БРЕНД</div></div></div>
-<div id="hud" class="hud ${started?'':'hidden'}"><header class="topbar"><div class="mini-logo">M<span>/</span>L <small>ОТКРЫТЫЙ МИР</small></div><div class="district"><span class="live-dot"></span>${q.district}<small> • ${(g.weather==='Rain'?'ДОЖДЬ':g.weather==='Cloudy'?'ОБЛАЧНО':'ЯСНО')}</small></div><div class="top-actions"><button id="theme" class="icon-btn">◐</button><button id="settings" class="icon-btn">⚙</button></div></header><section class="stats"><div><small>${q.day}</small><b>${String(g.day).padStart(2,'0')}<em>/30</em></b></div><div><small>${q.cash}</small><b>${money(g.cash)}</b></div><div><small>${q.rep}</small><b>${Math.round(g.rep)}<em>/100</em></b></div><div><small>${q.sales}</small><b>${g.units}</b></div></section><div class="bottom-ui"><div class="business-card"><div class="card-head"><div><small>${q.business}</small><h3>${g.brand.split('&').join('&amp;').split('<').join('&lt;').split('"').join('&quot;')}</h3><span class="sector">${p.label.toUpperCase()} · УР. ${g.level}</span></div><div class="brand-mark">${g.biz==='sneakers'?'✦':g.biz==='cafe'?'◉':'⌁'}</div></div><div class="metrics"><div><small>${q.profit}</small><b class="${lastReport.profit>=0?'positive':'negative'}">${money(lastReport.profit)}</b></div><div><small>${q.demand}</small><b>${Math.round(lastReport.demand||p.demand)}%</b></div></div><div class="bar"><span style="width:${g.rep}%"></span></div><div class="card-actions"><button class="action active" data-panel="business">▦ ${q.shop}</button><button class="action" data-panel="city">⌖ ${q.city}</button><button class="action" data-panel="rivals">⇄ ${q.rivals}</button></div></div><div class="playbook"><div class="play-head"><span>✳ ${q.tip}</span><small>01 / 03</small></div><p>${lastReport.lesson||q.hint}</p><button class="primary" id="next">${q.next} <span>→</span></button></div></div><div class="controls-hint">⌨ ${q.move}</div><div class="toast" id="toast"></div><div class="modal" id="modal"></div><div class="touch-controls"><button id="up">▲</button><div><button id="left">◀</button><button id="down">▼</button><button id="right">▶</button></div></div></div>`;
+<div id="hud" class="hud ${started?'':'hidden'}"><header class="topbar"><div class="mini-logo">M<span>/</span>L <small>ОТКРЫТЫЙ МИР</small></div><div class="district"><span class="live-dot"></span>${q.district}<small> • ${(g.weather==='Rain'?'ДОЖДЬ':g.weather==='Cloudy'?'ОБЛАЧНО':'ЯСНО')}</small></div><div class="top-actions"><button id="theme" class="icon-btn">◐</button><button id="settings" class="icon-btn">⚙</button></div></header><section class="stats"><div><small>${q.day}</small><b>${String(g.day).padStart(2,'0')}</b></div><div><small>${q.cash}</small><b>${money(g.cash)}</b></div><div><small>${q.rep}</small><b>${Math.round(g.rep)}<em>/100</em></b></div><div><small>${q.sales}</small><b>${g.units}</b></div></section><div class="bottom-ui"><div class="business-card"><div class="card-head"><div><small>${q.business}</small><h3>${g.brand.split('&').join('&amp;').split('<').join('&lt;').split('"').join('&quot;')}</h3><span class="sector">${p.label.toUpperCase()} · УР. ${g.level}</span></div><div class="brand-mark">${g.biz==='sneakers'?'✦':g.biz==='cafe'?'◉':'⌁'}</div></div><div class="metrics"><div><small>${q.profit}</small><b class="${lastReport.profit>=0?'positive':'negative'}">${money(lastReport.profit)}</b></div><div><small>${q.demand}</small><b>${Math.round(lastReport.demand||p.demand)}%</b></div></div><div class="bar"><span style="width:${g.rep}%"></span></div><div class="card-actions"><button class="action active" data-panel="business">▦ ${q.shop}</button><button class="action" data-panel="city">⌖ ${q.city}</button><button class="action" data-panel="rivals">⇄ ${q.rivals}</button></div></div><div class="playbook"><div class="play-head"><span>✳ ${q.tip}</span><small>01 / 03</small></div><p>${lastReport.lesson||q.hint}</p><button class="primary" id="next">${q.next} <span>→</span></button></div></div><div class="controls-hint">⌨ ${q.move}</div><div class="toast" id="toast"></div><div class="modal" id="modal"></div><div class="touch-controls"><button id="up">▲</button><div><button id="left">◀</button><button id="down">▼</button><button id="right">▶</button></div></div></div>`;
 wire();routes();}
-function wire(){const $=(s:string)=>ui.querySelector(s);ui.querySelectorAll<HTMLElement>('[data-biz]').forEach(b=>b.onclick=()=>{g.brand=(ui.querySelector('#brand') as HTMLInputElement).value;g.biz=b.dataset.biz as Biz;g.price=products[g.biz].base;render()});bindPicker();$('#launch')?.addEventListener('click',()=>{g.brand=(($('#brand') as HTMLInputElement).value||'МОЙ БРЕНД').toUpperCase();start()});$('#resume')?.addEventListener('click',start);$('#theme')?.addEventListener('click',()=>{g.theme=g.theme==='dark'?'light':'dark';document.body.classList.toggle('light',g.theme==='light')});$('#settings')?.addEventListener('click',settings);$('#next')?.addEventListener('click',nextDay);ui.querySelectorAll<HTMLElement>('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel!));ui.querySelectorAll<HTMLElement>('.touch-controls button').forEach(b=>{const k=b.id==='up'?'w':b.id==='down'?'s':b.id==='left'?'a':'d';b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys.delete(k)))})}
-function openPanel(which:string){const q=t(),p=products[g.biz];if(which==='business'){panel(q.market,`<div class="control-row"><label>${q.price}<strong id="pricev">${money(g.price)}</strong><input id="price" type="range" min="${Math.round(p.cost*1.1)}" max="${Math.round(p.base*2.2)}" value="${g.price}"/></label><label>${q.stock}<strong id="stockv">${g.stock}</strong><input id="stock" type="range" min="0" max="100" value="${g.stock}"/></label><label>${q.ads}<strong id="adsv">${money(g.ads)}</strong><input id="ads" type="range" min="0" max="300" step="10" value="${g.ads}"/></label><label>${q.quality}<strong id="qualityv">${g.quality}/5</strong><input id="quality" type="range" min="1" max="5" value="${g.quality}"/></label></div><p class="modal-note">${q.priceLow}</p><button class="primary full" id="apply">ПРИМЕНИТЬ</button><button class="text-btn" id="upgrade">✦ ${q.invest} · $450</button>`);['price','stock','ads','quality'].forEach(id=>{const el=document.querySelector<HTMLInputElement>('#'+id)!;el.oninput=()=>{const v=Number(el.value);const target=document.querySelector('#'+id+'v')!;target.textContent=id==='price'||id==='ads'?money(v):id==='quality'?v+'/5':String(v)}});document.querySelector('#upgrade')?.addEventListener('click',()=>{if(g.cash>=450){g.cash-=450;g.level++;g.quality=Math.min(5,g.quality+1);g.rep=Math.min(100,g.rep+4);save();document.querySelector('#modal')?.classList.remove('open');render();toast('Витрина обновлена. Репутация выросла.')}else toast('Для улучшения витрины нужно 450 $.')});document.querySelector('#apply')!.addEventListener('click',()=>{g.price=Number((document.querySelector('#price') as HTMLInputElement).value);g.stock=Number((document.querySelector('#stock') as HTMLInputElement).value);g.ads=Number((document.querySelector('#ads') as HTMLInputElement).value);g.quality=Number((document.querySelector('#quality') as HTMLInputElement).value);document.querySelector('#modal')?.classList.remove('open');render();toast('Настройки сохранены. Заверши день, чтобы увидеть результат.');save()})}
+function wire(){const $=(s:string)=>ui.querySelector(s);ui.querySelectorAll<HTMLElement>('[data-biz]').forEach(b=>b.onclick=()=>{g.brand=(ui.querySelector('#brand') as HTMLInputElement).value;g.biz=b.dataset.biz as Biz;g.price=products[g.biz].base;render()});bindPicker();$('#launch')?.addEventListener('click',()=>{g.brand=(($('#brand') as HTMLInputElement).value||'МОЙ БРЕНД').toUpperCase();start()});$('#resume')?.addEventListener('click',start);$('#theme')?.addEventListener('click',()=>{g.theme=g.theme==='dark'?'light':'dark';document.body.classList.toggle('light',g.theme==='light')});$('#settings')?.addEventListener('click',settings);$('#next')?.addEventListener('click',()=>nextDay());ui.querySelectorAll<HTMLElement>('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel!));ui.querySelectorAll<HTMLElement>('.touch-controls button').forEach(b=>{const k=b.id==='up'?'w':b.id==='down'?'s':b.id==='left'?'a':'d';b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys.delete(k)))})}
+function openPanel(which:string){const q=t(),p=products[g.biz];if(which==='business'){panel(q.market,`<div class="control-row"><label>${q.price}<strong id="pricev">${money(g.price)}</strong><input id="price" type="range" min="${Math.round(p.cost*1.1)}" max="${Math.round(p.base*2.2)}" value="${g.price}"/></label><label>${q.stock}<strong id="stockv">${g.stock}</strong><input id="stock" type="range" min="0" max="100" value="${g.stock}"/></label><label>${q.ads}<strong id="adsv">${money(g.ads)}</strong><input id="ads" type="range" min="0" max="300" step="10" value="${g.ads}"/></label><label>${q.quality}<strong id="qualityv">${g.quality}/5</strong><small>Повысить можно у поставщика на рынке</small></label></div><div id="estimate" aria-live="polite"></div><button class="primary full" id="apply">ПРИМЕНИТЬ</button><button class="text-btn" id="upgrade">✦ ${q.invest} · $450</button>`);function estimate(){
+ const val=(id:string)=>Number(ui.querySelector<HTMLInputElement>('#'+id)!.value);
+ const margin=val('price')-p.cost;
+ const count=Math.ceil(val('ads')/margin-1e-9);
+ ui.querySelector('#estimate')!.textContent='С продажи остаётся '+margin.toLocaleString('ru-RU',{maximumFractionDigits:2})+' $. '+(count?'Чтобы окупить рекламу, нужно продать '+count+' шт.':'Сегодня реклама без затрат.')+(val('stock')<count?' Запаса не хватит.':'')+' Закупочная цена списывается при продаже.'
+ }
+ estimate();['price','stock','ads'].forEach(id=>{const el=document.querySelector<HTMLInputElement>('#'+id)!;el.oninput=()=>{const v=Number(el.value);const target=document.querySelector('#'+id+'v')!;target.textContent=id==='price'||id==='ads'?money(v):id==='quality'?v+'/5':String(v);estimate()}});document.querySelector('#upgrade')?.addEventListener('click',()=>{if(g.cash>=450){g.cash-=450;g.level++;g.quality=Math.min(5,g.quality+1);g.rep=Math.min(100,g.rep+4);save();document.querySelector('#modal')?.classList.remove('open');render();toast('Витрина обновлена. Репутация выросла.')}else toast('Для улучшения витрины нужно 450 $.')});document.querySelector('#apply')!.addEventListener('click',()=>{g.price=Number((document.querySelector('#price') as HTMLInputElement).value);g.stock=Number((document.querySelector('#stock') as HTMLInputElement).value);g.ads=Number((document.querySelector('#ads') as HTMLInputElement).value);document.querySelector('#modal')?.classList.remove('open');render();toast('Настройки сохранены. Заверши день, чтобы увидеть результат.');save()})}
 else if(which==='city'){panel(q.city,names().map((name,i)=>'<button class="primary full" style="margin:6px 0" data-go="'+i+'">'+name+' · '+tasks()[i]+'</button>').join(''));ui.querySelectorAll<HTMLElement>('[data-go]').forEach((b,i)=>b.onclick=()=>{ui.querySelector('#modal')?.classList.remove('open');go(i)})}
-else{panel(q.rivals,`<div class="rival-card"><div class="rival-logo">${p.competitor.slice(0,2)}</div><div><b>${p.competitor}</b><small>Конкурент · ${g.rep>65?'Активно борется за клиентов':'Набирает обороты'}</small></div><strong>${Math.max(1,Math.round(52+g.day*.7))}%</strong></div><p class="modal-note">Чем выше твоя репутация, тем активнее конкурент меняет цены и рекламу. Следи за качеством товара и ценами.</p><button class="primary full" id="deal">${q.deal} ↗</button>`);document.querySelector('#deal')?.addEventListener('click',()=>{panel(q.negotiate,`<div class="deal-offer"><small>ПРЕДЛОЖЕНИЕ ПОСТАВЩИКА</small><h2>УЛУЧШЕНИЕ ТОВАРА</h2><p>За ${money(180)} поставщик повысит качество товара на один уровень. Максимальный уровень — 5.</p><button class="primary full" id="accept">ПРИНЯТЬ</button><button class="text-btn" id="decline">ОТКАЗАТЬСЯ</button></div>`);document.querySelector('#accept')?.addEventListener('click',()=>{if(g.cash>=180){g.cash-=180;g.quality=Math.min(5,g.quality+1);toast('Сделка заключена.');save()}else toast('Недостаточно денег для сделки.');document.querySelector('#modal')?.classList.remove('open');render()});document.querySelector('#decline')?.addEventListener('click',()=>document.querySelector('#modal')?.classList.remove('open'))})}}
-function nextDay(){const p=products[g.biz];const weatherRoll=Math.random();g.weather=weatherRoll<.15?'Rain':weatherRoll<.3?'Cloudy':'Clear';rain.visible=g.weather==='Rain';const eventRoll=Math.random();let event='';let multiplier=1;let extraCost=0;if(eventRoll<.18){event='festival';multiplier=1.38}else if(eventRoll<.32){event='supply';extraCost=90;multiplier=.82}else if(eventRoll<.45){event='trend';multiplier=1.22}else if(eventRoll<.55){event='slow';multiplier=.78}const rivalPrice=p.base*(.88+Math.random()*.3);const priceFit=Math.max(.35,1-Math.abs(g.price-p.base*.96)/(p.base*1.7));const qualityBoost=.72+g.quality*.085;const marketing=1+Math.min(g.ads/500,.6);const reputation=.7+g.rep/160;const weatherFactor=g.weather==='Rain'?.88:1;const demand=p.demand*priceFit*qualityBoost*marketing*reputation*multiplier*weatherFactor;const potential=Math.max(0,Math.round(demand*(.78+Math.random()*.45)));const sold=Math.min(g.stock,potential);const revenue=sold*g.price;const cost=sold*p.cost+g.ads+extraCost;const profit=revenue-cost;g.cash+=profit;g.stock-=sold;g.units+=sold;g.profit+=profit;g.rep=THREE.MathUtils.clamp(g.rep+(profit>0?1.5: -1)+(sold>potential*.8?1:0)+(g.quality>=4?1:0),0,100);g.day++;if(g.cash<0)g.cash=0;if(g.day%4===0&&g.cash>0){g.level++;g.rep=Math.min(100,g.rep+2)}if(event==='festival')lastReport.lesson='На фестиваль пришло много людей. В такие дни стоит увеличить запас товара.';else if(event==='supply')lastReport.lesson='Из-за задержки поставки расходы выросли. Оставляй деньги на непредвиденные траты.';else if(event==='trend')lastReport.lesson='Спрос вырос из-за нового тренда. Проверь, хватит ли товара на завтра.';else if(profit<0)lastReport.lesson='Расходы превысили выручку. Проверь цену и рекламный бюджет.';else if(sold===g.stock&&g.stock===0)lastReport.lesson='Товар закончился. Пополни запасы перед следующим днём.';else if(g.price>p.base*1.35)lastReport.lesson='Покупатели сравнивают цену и качество. Подумай, за что они готовы платить больше.';else if(g.ads>profit*.45)lastReport.lesson='На рекламу ушла значительная часть выручки. Попробуй уменьшить бюджет и сравни прибыль.';else lastReport.lesson='Сегодня продажи покрыли расходы. Попробуй изменить один параметр и сравни результаты.';lastReport={...lastReport,sold,revenue,cost,profit,demand:Math.round(demand),event};save();render();const eventText=event==='festival'?t().eventGood:event==='supply'?t().eventBad:event==='trend'?'Новый тренд повысил спрос.':event==='slow'?'Сегодня покупатели тратят меньше.':'Ситуация на рынке стабильна.';panel(t().newDay,`<div class="day-result"><div><small>${t().sales}</small><b>${sold}</b></div><div><small>ВЫРУЧКА</small><b>${money(revenue)}</b></div><div><small>${t().profit}</small><b class="${profit>=0?'positive':'negative'}">${money(profit)}</b></div></div><div class="event-banner">✳ ${eventText}</div><p class="modal-note">${lastReport.lesson}</p><p class="modal-note">${t().save}</p><button class="primary full" id="continue">ПРОДОЛЖИТЬ →</button>`);document.querySelector('#continue')?.addEventListener('click',()=>document.querySelector('#modal')?.classList.remove('open'))}
+else{panel(q.rivals,`<div class="rival-card"><div class="rival-logo">${p.competitor.slice(0,2)}</div><div><b>${p.competitor}</b><small>Ориентир цены</small></div><strong>${money(p.base)}</strong></div><p class="modal-note">Цена выше обычной снижает спрос. Сравни свою цену с ориентиром для этой категории.</p><button class="primary full" id="deal">${q.deal} ↗</button>`);document.querySelector('#deal')?.addEventListener('click',()=>{if(g.quality>=5){panel('Качество 5 из 5','У тебя уже максимальное качество.');return}panel(q.negotiate,`<div class="deal-offer"><small>ПРЕДЛОЖЕНИЕ ПОСТАВЩИКА</small><h2>УЛУЧШЕНИЕ ТОВАРА</h2><p>За ${money(180)} поставщик повысит качество товара на один уровень. Максимальный уровень — 5.</p><button class="primary full" id="accept">ПРИНЯТЬ</button><button class="text-btn" id="decline">ОТКАЗАТЬСЯ</button></div>`);document.querySelector('#accept')?.addEventListener('click',()=>{if(g.quality>=5){panel('Качество 5 из 5','У тебя уже максимальное качество.');return}if(g.cash>=180){g.cash-=180;g.quality=Math.min(5,g.quality+1);save();render();toast('Качество выросло до '+g.quality+' из 5.')}else panel('Не хватает денег','Для сделки нужно 180 $.')});document.querySelector('#decline')?.addEventListener('click',()=>document.querySelector('#modal')?.classList.remove('open'))})}}
+function nextDay(force=false){
+ if(!g.stock&&!force){
+ panel('Полки пусты','<p class="story">Без товара продаж не будет. Реклама обойдётся в '+money(g.ads)+'.</p><button class="primary full" id="refill">Пополнить запасы</button><button class="text-btn" id="skip">Всё равно завершить день</button>');
+ ui.querySelector('#refill')!.addEventListener('click',()=>openPanel('business'));
+ ui.querySelector('#skip')!.addEventListener('click',()=>nextDay(true));return
+ }
+ const p=products[g.biz];const weatherRoll=Math.random();g.weather=weatherRoll<.15?'Rain':weatherRoll<.3?'Cloudy':'Clear';rain.visible=g.weather==='Rain';const eventRoll=Math.random();let event='';let multiplier=1;let extraCost=0;if(eventRoll<.18){event='festival';multiplier=1.38}else if(eventRoll<.32){event='supply';extraCost=90;multiplier=.82}else if(eventRoll<.45){event='trend';multiplier=1.22}else if(eventRoll<.55){event='slow';multiplier=.78}const priceFit=Math.max(.08,Math.exp((1-g.price/p.base)*1.48));const qualityBoost=.72+g.quality*.085;const marketing=1+Math.min(g.ads/500,.6);const reputation=.7+g.rep/160;const weatherFactor=g.weather==='Rain'?.88:1;const demand=p.demand*priceFit*qualityBoost*marketing*reputation*multiplier*weatherFactor;const potential=Math.max(0,Math.round(demand*(.78+Math.random()*.45)));const sold=Math.min(g.stock,potential);const revenue=sold*g.price;const cost=sold*p.cost+g.ads+extraCost;const profit=revenue-cost;g.cash+=profit;g.stock-=sold;g.units+=sold;g.profit+=profit;g.rep=THREE.MathUtils.clamp(g.rep+(profit>0?1.5: -1)+(sold>potential*.8?1:0)+(g.quality>=4?1:0),0,100);g.day++;if(g.cash<0)g.cash=0;if(g.day%4===0&&g.cash>0){g.level++;g.rep=Math.min(100,g.rep+2)}if(!g.stock)lastReport.lesson='Товар закончился. Пополни запас в магазине.';else if(event==='festival')lastReport.lesson='На фестиваль пришло много людей. В такие дни стоит увеличить запас товара.';else if(event==='supply')lastReport.lesson='Из-за задержки поставки расходы выросли. Оставляй деньги на непредвиденные траты.';else if(event==='trend')lastReport.lesson='Спрос вырос из-за нового тренда. Проверь, хватит ли товара на завтра.';else if(profit<0)lastReport.lesson='Расходы превысили выручку. Проверь цену и рекламный бюджет.';else if(g.price>p.base*1.35)lastReport.lesson='Покупатели сравнивают цену и качество. Подумай, за что они готовы платить больше.';else if(g.ads>profit*.45&&g.ads>0)lastReport.lesson='На рекламу ушла значительная часть выручки. Попробуй уменьшить бюджет и сравни прибыль.';else lastReport.lesson='Сегодня продажи покрыли расходы. Попробуй изменить один параметр и сравни результаты.';lastReport={...lastReport,sold,revenue,cost,profit,demand:Math.round(demand),event};save();render();const eventText=event==='festival'?t().eventGood:event==='supply'?t().eventBad:event==='trend'?'Новый тренд повысил спрос.':event==='slow'?'Сегодня покупатели тратят меньше.':'Ситуация на рынке стабильна.';panel(t().newDay,`<div class="day-result"><div><small>${t().sales}</small><b>${sold}</b></div><div><small>ВЫРУЧКА</small><b>${money(revenue)}</b></div><div><small>${t().profit}</small><b class="${profit>=0?'positive':'negative'}">${money(profit)}</b></div></div><div class="event-banner">✳ ${eventText}</div><p class="modal-note">${lastReport.lesson}</p><p class="modal-note">Расходы за день · ${money(cost)}<br>Товар ${money(sold*p.cost)} · Реклама ${money(g.ads)}${extraCost?" · Задержка "+money(extraCost):""}<br>Остаток · ${g.stock} шт.${potential>sold?"<br>Не хватило товара ещё на "+(potential-sold)+" продаж.":""}</p>${g.stock?"":'<button class="primary full" id="refill">Пополнить запасы →</button>'}<button class="primary full" id="continue">ПРОДОЛЖИТЬ →</button>`);ui.querySelector('#refill')?.addEventListener('click',()=>openPanel('business'));document.querySelector('#continue')?.addEventListener('click',()=>document.querySelector('#modal')?.classList.remove('open'))}
 function settings(){panel('НАСТРОЙКИ',`ПЕРСОНАЖ${picker()}<div class="settings-list"><button id="sound">♫ ${t().sound} <span>ВКЛ. / ВЫКЛ.</span></button><button id="mode">◐ ${g.theme==='dark'?t().light:t().dark}</button><button id="reset">↻ НАЧАТЬ ЗАНОВО</button></div><p class="modal-note">${t().save} ${t().move}</p>`);bindPicker();document.querySelector('#mode')?.addEventListener('click',()=>{g.theme=g.theme==='dark'?'light':'dark';document.body.classList.toggle('light',g.theme==='light');settings();save()});document.querySelector('#reset')?.addEventListener('click',()=>{if(confirm('Начать игру заново? Текущий прогресс будет потерян.')){g={...defaults};chooseAvatar();save();started=false;render();}});document.querySelector('#sound')?.addEventListener('click',()=>{soundOn=!soundOn;toast(soundOn?'Звук включён':'Звук выключен')})}
 let soundOn=true;let audio:AudioContext|null=null;function blip(){if(!soundOn||!audio)return;const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.setValueAtTime(620,audio.currentTime);osc.frequency.exponentialRampToValueAtTime(360,audio.currentTime+.07);gain.gain.setValueAtTime(.035,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.08);osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+.085)}document.addEventListener('pointerdown',()=>{if(soundOn&&!audio)audio=new AudioContext();blip()});
 // restore theme and boot
