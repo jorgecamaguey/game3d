@@ -1299,9 +1299,9 @@ function sample41(x,t,amp,pitch=null,duration=null,detune=0){
  const available=n.buffer.duration/n.playbackRate.value;
  const level=amp*(x.peak?Math.min(3,.8/x.peak):1);
  v.gain.setValueAtTime(Math.max(.0001,level),t);
- if(duration!==null&&duration<available){const end=t+Math.max(.035,duration),release=Math.min(.07,duration*.3);v.gain.setValueAtTime(level,Math.max(t,end-release));v.gain.linearRampToValueAtTime(0,end);n.stop(end+.004)}
+ let stopAt=null;if(duration!==null&&duration<available){const end=t+Math.max(.035,duration),release=Math.min(.07,duration*.3);v.gain.setValueAtTime(level,Math.max(t,end-release));v.gain.linearRampToValueAtTime(0,end);stopAt=end+.004}
  n.connect(v);v.connect(gain);n.onended=()=>{try{n.disconnect();v.disconnect()}catch(e){}};
- n.start(t);nodes.push(n);
+ n.start(t);if(stopAt!==null)n.stop(stopAt);nodes.push(n);
 }
 function pick41(list,re,index){const a=re?list.filter(x=>re.test(x.source||"")):list;const use=a.length?a:list;return use.length?use[((index%use.length)+use.length)%use.length]:null}
 function near41(list,p){if(!list?.length)return null;return list.reduce((best,x)=>Math.abs(x.root-p)<Math.abs(best.root-p)?x:best)}
